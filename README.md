@@ -263,6 +263,7 @@ hotkeys('ctrl-+', { splitKey: '-' }, function(e) {
   console.log('you pressed ctrl and +');
 });
 
+// `+` is the same key as `=`. Add shift if your layout needs it to type `+`: 'shift-+'
 hotkeys('+', { splitKey: '-' }, function(e){
   console.log('you pressed +');
 })
@@ -420,7 +421,7 @@ Returns an array of key codes currently pressed.
 
 ```js
 hotkeys('command+ctrl+shift+a,f', function() {
-  console.log(hotkeys.getPressedKeyCodes()); //=> [17, 65] or [70]
+  console.log(hotkeys.getPressedKeyCodes()); //=> [91, 17, 16, 65] or [70]
 })
 ```
 
@@ -431,7 +432,7 @@ Returns an array of key codes currently pressed.
 ```js
 hotkeys('command+ctrl+shift+a,f', function() {
   console.log(hotkeys.getPressedKeyString()); 
-  //=> ['⌘', '⌃', '⇧', 'A', 'F']
+  //=> ['⌘', '⌃', '⇧', 'A'] or ['F']
 })
 ```
 
@@ -449,7 +450,7 @@ hotkeys('command+ctrl+shift+a,f', function() {
   //      mods: [91, 17, 16], 
   //      keys: [91, 17, 16, 65] 
   //    },
-  //   { scope: 'all', shortcut: 'f', mods: [], keys: [42] }
+  //   { scope: 'all', shortcut: 'f', mods: [], keys: [70] }
   // ]
 })
 ```
@@ -490,7 +491,7 @@ hotkeys.filter = function(event){
 Relinquish HotKeys’s control of the `hotkeys` variable.
 
 ```js
-var k = hotkeys.noConflict();
+var k = hotkeys.noConflict(true);
 k('a', function() {
   console.log("do something")
 });

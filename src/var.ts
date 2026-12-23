@@ -54,6 +54,7 @@ const _keyMap: Record<string, number> = {
   '`': 192,
   '-': isff ? 173 : 189,
   '=': isff ? 61 : 187,
+  '+': isff ? 61 : 187,
   ';': isff ? 59 : 186,
   '\'': 222,
   '{': 219,

@@ -61,7 +61,8 @@ function getLayoutIndependentKeyCode(event, keyMap, modifierMap2) {
   }
   if (event.key) {
     const eventKey = event.key.toLowerCase();
-    if (eventKey in keyMap) {
+    const isDigitKey = eventKey === "+" && key >= 48 && key <= 57;
+    if (eventKey in keyMap && !isDigitKey) {
       return keyMap[eventKey];
     }
     if (eventKey in modifierMap2) {
@@ -131,6 +132,7 @@ const _keyMap = {
   "`": 192,
   "-": isff ? 173 : 189,
   "=": isff ? 61 : 187,
+  "+": isff ? 61 : 187,
   ";": isff ? 59 : 186,
   "'": 222,
   "{": 219,
