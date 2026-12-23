@@ -101,7 +101,9 @@ function getLayoutIndependentKeyCode(
 
   if (event.key) {
     const eventKey = event.key.toLowerCase();
-    if (eventKey in keyMap) {
+    // Czech and Swiss layouts type `+` on the `1` key, which stays `1`.
+    const isDigitKey = eventKey === '+' && key >= 48 && key <= 57;
+    if (eventKey in keyMap && !isDigitKey) {
       return keyMap[eventKey];
     }
 

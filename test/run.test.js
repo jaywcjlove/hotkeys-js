@@ -317,9 +317,46 @@ describe('\n   Hotkeys.js Test Case\n', () => {
     expect(result).toEqual(expect.arrayContaining([
       { shortcut: 'ctrl-a', keys: [17, 65] },
       { shortcut: 'ctrl::shift::b', keys: [17, 16, 66] },
-      { shortcut: 'ctrl-+', keys: [17, 43] },
+      { shortcut: 'ctrl-+', keys: [17, 187] },
       { shortcut: 'ctrl+c', keys: [17, 67] },
     ]));
+  });
+
+  test('plus key works with a custom splitKey', async () => {
+    const result = await page.evaluate(() => {
+      const calls = [];
+      const scope = 'plus-key';
+      const previousScope = window.hotkeys.getScope();
+      const press = (init) => {
+        ['keydown', 'keyup'].forEach((type) => {
+          document.body.dispatchEvent(new KeyboardEvent(type, {
+            keyCode: 187, bubbles: true, cancelable: true, ...init,
+          }));
+        });
+      };
+      ['+', 'ctrl-+', 'shift-+', '1'].forEach((key) => {
+        window.hotkeys(key, { scope, splitKey: '-' }, (event, handler) => {
+          calls.push(handler.key);
+        });
+      });
+      window.hotkeys.setScope(scope);
+
+      // US layout: `=` and `+` are on the same key.
+      press({ key: '=', code: 'Equal' });
+      press({ key: '=', code: 'Equal', ctrlKey: true });
+      press({ key: '+', code: 'Equal', shiftKey: true });
+      // German layout: `+` has its own key.
+      press({ key: '+', code: 'BracketRight' });
+      press({ key: '+', code: 'BracketRight', ctrlKey: true });
+      // Czech layout: `+` is on the `1` key.
+      press({ key: '+', code: 'Digit1', keyCode: 49 });
+
+      window.hotkeys.setScope(previousScope);
+      window.hotkeys.deleteScope(scope);
+      return calls;
+    });
+
+    expect(result).toEqual(['+', 'ctrl-+', 'shift-+', '+', 'ctrl-+', '1']);
   });
 
   test('HotKeys Special keys Test Case', async () => {

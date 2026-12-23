@@ -263,6 +263,7 @@ hotkeys('ctrl-+', { splitKey: '-' }, function(e) {
   console.log('你按下了 ctrl 和 +');
 });
 
+// `+` 与 `=` 是同一个按键。如果键盘布局需要按 Shift 才能输入 `+`，请加上 shift：'shift-+'
 hotkeys('+', { splitKey: '-' }, function(e){
   console.log('你按下了 +');
 })
@@ -420,7 +421,7 @@ hotkeys.trigger('ctrl+o', 'scope2');
 
 ```js
 hotkeys('command+ctrl+shift+a,f', function() {
-  console.log(hotkeys.getPressedKeyCodes()); //=> [17, 65] 或 [70]
+  console.log(hotkeys.getPressedKeyCodes()); //=> [91, 17, 16, 65] 或 [70]
 })
 ```
 
@@ -431,7 +432,7 @@ hotkeys('command+ctrl+shift+a,f', function() {
 ```js
 hotkeys('command+ctrl+shift+a,f', function() {
   console.log(hotkeys.getPressedKeyString()); 
-  //=> ['⌘', '⌃', '⇧', 'A', 'F']
+  //=> ['⌘', '⌃', '⇧', 'A'] 或 ['F']
 })
 ```
 
@@ -449,7 +450,7 @@ hotkeys('command+ctrl+shift+a,f', function() {
   //      mods: [91, 17, 16], 
   //      keys: [91, 17, 16, 65] 
   //    },
-  //   { scope: 'all', shortcut: 'f', mods: [], keys: [42] }
+  //   { scope: 'all', shortcut: 'f', mods: [], keys: [70] }
   // ]
 })
 ```
@@ -490,7 +491,7 @@ hotkeys.filter = function(event){
 放弃 HotKeys 对 `hotkeys` 变量的控制。
 
 ```js
-var k = hotkeys.noConflict();
+var k = hotkeys.noConflict(true);
 k('a', function() {
   console.log("做一些事情")
 });
