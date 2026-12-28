@@ -161,6 +161,47 @@ describe('\n   Hotkeys.js Test Case\n', () => {
     }
   });
 
+  test('shortcuts can combine only modifiers', async () => {
+    const result = await page.evaluate(() => {
+      const calls = [];
+      const keys = {
+        Control: { keyCode: 17, flag: 'ctrlKey' },
+        Shift: { keyCode: 16, flag: 'shiftKey' },
+        Alt: { keyCode: 18, flag: 'altKey' },
+      };
+      const held = {};
+      const send = (type, key) => {
+        held[keys[key].flag] = type === 'keydown';
+        document.body.dispatchEvent(new KeyboardEvent(type, {
+          key, code: `${key}Left`, keyCode: keys[key].keyCode, bubbles: true, ...held,
+        }));
+      };
+      const press = (...names) => {
+        names.forEach((key) => send('keydown', key));
+        names.reverse().forEach((key) => send('keyup', key));
+        calls.push('-');
+      };
+      window.hotkeys('shift, ctrl+shift, ctrl+alt+shift', { keyup: true }, (event, handler) => {
+        calls.push(`${event.type} ${handler.key}`);
+      });
+
+      press('Control', 'Shift');
+      press('Control', 'Alt', 'Shift');
+      press('Alt', 'Shift');
+      press('Shift');
+
+      window.hotkeys.unbind('shift, ctrl+shift, ctrl+alt+shift');
+      return calls;
+    });
+
+    expect(result).toEqual([
+      'keydown ctrl+shift', 'keyup ctrl+shift', '-',
+      'keydown ctrl+alt+shift', 'keyup ctrl+alt+shift', '-',
+      '-',
+      'keydown shift', 'keyup shift', '-',
+    ]);
+  });
+
   test('HTML loader', async () => {
     const title = await page.title();
     expect(title).toBe('hotkeys.js');
