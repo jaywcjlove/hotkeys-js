@@ -404,15 +404,16 @@ function dispatch(
   /**
    * -------------------------------
    */
+  // Register special modifier keys to the `hotkeys` object. Every key event
+  // does it, since the events of the modifier itself may never reach the page.
+  for (const k in _modifier) {
+    if (Object.prototype.hasOwnProperty.call(_modifier, k)) {
+      const eventKey = (modifierMap as any)[_modifier[k]] as string;
+      (hotkeys as any)[k] = (event as any)[eventKey];
+    }
+  }
   if (key in _mods) {
     _mods[key] = true;
-    // Register special modifier keys to the `hotkeys` object
-    for (const k in _modifier) {
-      if (Object.prototype.hasOwnProperty.call(_modifier, k)) {
-        const eventKey = (modifierMap as any)[_modifier[k]] as string;
-        (hotkeys as any)[k] = (event as any)[eventKey];
-      }
-    }
 
     if (!asterisk && !(key in _handlers)) return;
   }

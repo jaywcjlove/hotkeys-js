@@ -405,14 +405,14 @@
         _downKeys = _downKeys.filter((k) => k in modifierMap || k === key);
       }
     });
+    for (const k in _modifier) {
+      if (Object.prototype.hasOwnProperty.call(_modifier, k)) {
+        const eventKey = modifierMap[_modifier[k]];
+        hotkeys2[k] = event[eventKey];
+      }
+    }
     if (key in _mods) {
       _mods[key] = true;
-      for (const k in _modifier) {
-        if (Object.prototype.hasOwnProperty.call(_modifier, k)) {
-          const eventKey = modifierMap[_modifier[k]];
-          hotkeys2[k] = event[eventKey];
-        }
-      }
       if (!asterisk && !(key in _handlers)) return;
     }
     for (const e in _mods) {
