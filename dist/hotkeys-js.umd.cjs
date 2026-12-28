@@ -359,12 +359,13 @@
       return;
     }
     let modifiersMatch;
-    const isModifierOnly = handler.mods.length === 0 && handler.key.split(handler.splitKey).length === 1 && code(handler.key) in _mods;
+    const lastKey = code(handler.key.split(handler.splitKey).pop());
+    const isModifierOnly = handler.mods.length === 0 && lastKey in _mods;
     if (handler.scope === scope || handler.scope === "all") {
       modifiersMatch = handler.mods.length > 0;
       for (const y in mods) {
         if (Object.prototype.hasOwnProperty.call(mods, y)) {
-          if (!mods[y] && handler.mods.indexOf(+y) > -1 || mods[y] && handler.mods.indexOf(+y) === -1) {
+          if (!mods[y] && handler.mods.indexOf(+y) > -1 || mods[y] && +y !== lastKey && handler.mods.indexOf(+y) === -1) {
             modifiersMatch = false;
           }
         }
