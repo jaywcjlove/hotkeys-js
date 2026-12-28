@@ -185,6 +185,7 @@ const _resolvedEventKeys = /* @__PURE__ */ new WeakMap();
 let winListendFocus = null;
 let winListendFullscreen = null;
 let winListendPrint = null;
+let winListendKeyup = null;
 let _scope = "all";
 const elementEventMap = /* @__PURE__ */ new Map();
 const code = (x) => _keyMap[x.toLowerCase()] || _modifier[x.toLowerCase()] || x.toUpperCase().charCodeAt(0);
@@ -560,6 +561,10 @@ const hotkeys = function hotkeys2(key, option, method) {
       };
       addEvent(window, "afterprint", winListendPrint);
     }
+    if (!winListendKeyup) {
+      winListendKeyup = (event) => clearModifier(event);
+      addEvent(window, "keyup", winListendKeyup);
+    }
   }
 };
 function trigger(shortcut, scope = "all") {
@@ -659,6 +664,10 @@ function removeKeyEvent(element) {
     if (winListendPrint) {
       removeEvent(window, "afterprint", winListendPrint);
       winListendPrint = null;
+    }
+    if (winListendKeyup) {
+      removeEvent(window, "keyup", winListendKeyup);
+      winListendKeyup = null;
     }
     return;
   }

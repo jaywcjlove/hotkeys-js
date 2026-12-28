@@ -36,6 +36,8 @@ let winListendFocus: { listener: EventListener; capture: boolean } | null =
 let winListendFullscreen: { fullscreen: EventListener; webkit: EventListener } | null = null;
 /** Whether the window has already listened to the afterprint event (to clear stuck _downKeys) */
 let winListendPrint: EventListener | null = null;
+/** Whether the window has already listened to keyup (to clear keys released outside of the bound element) */
+let winListendKeyup: EventListener | null = null;
 /** Default hotkey scope */
 let _scope: string = 'all';
 /** Map to record elements with bound events */
@@ -626,6 +628,11 @@ const hotkeys = function hotkeys(
       };
       addEvent(window, 'afterprint', winListendPrint);
     }
+    // Register keyup once: when focus leaves a bound element while a key is held, the element never gets its keyup
+    if (!winListendKeyup) {
+      winListendKeyup = (event) => clearModifier(event as KeyboardEvent);
+      addEvent(window, 'keyup', winListendKeyup);
+    }
   }
 } as HotkeysInterface;
 
@@ -739,6 +746,11 @@ function removeKeyEvent(element: HTMLElement | Document | null): void {
     if (winListendPrint) {
       removeEvent(window, 'afterprint', winListendPrint);
       winListendPrint = null;
+    }
+    // Remove the window keyup listener
+    if (winListendKeyup) {
+      removeEvent(window, 'keyup', winListendKeyup);
+      winListendKeyup = null;
     }
     return;
   }
