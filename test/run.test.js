@@ -1697,6 +1697,47 @@ describe('\n   Hotkeys.js Test Case\n', () => {
     });
   });
 
+  test('modifier aliases follow the modifiers of every key event', async () => {
+    const result = await page.evaluate(() => {
+      const calls = [];
+      const press = (type, key, code, keyCode, init) => {
+        document.body.dispatchEvent(new KeyboardEvent(type, {
+          key, code, keyCode, bubbles: true, ...init,
+        }));
+      };
+      const aliases = () => [window.hotkeys.ctrl, window.hotkeys.control, window.hotkeys.shift];
+      window.hotkeys('k, ctrl+k, shift+k', (event, handler) => calls.push([handler.key, ...aliases()]));
+
+      // The keyup of Control got lost.
+      press('keydown', 'Control', 'ControlLeft', 17, { ctrlKey: true });
+      press('keydown', 'k', 'KeyK', 75);
+      press('keyup', 'k', 'KeyK', 75);
+      // The keydown of Control got lost.
+      press('keydown', 'k', 'KeyK', 75, { ctrlKey: true });
+      press('keyup', 'k', 'KeyK', 75, { ctrlKey: true });
+      press('keyup', 'Control', 'ControlLeft', 17);
+      // One of two shift keys is released.
+      press('keydown', 'Shift', 'ShiftLeft', 16, { shiftKey: true });
+      press('keydown', 'Shift', 'ShiftRight', 16, { shiftKey: true });
+      press('keyup', 'Shift', 'ShiftRight', 16, { shiftKey: true });
+      press('keydown', 'K', 'KeyK', 75, { shiftKey: true });
+      press('keyup', 'K', 'KeyK', 75, { shiftKey: true });
+      press('keyup', 'Shift', 'ShiftLeft', 16);
+
+      window.hotkeys.unbind('k, ctrl+k, shift+k');
+      return { calls, after: aliases() };
+    });
+
+    expect(result).toEqual({
+      calls: [
+        ['k', false, false, false],
+        ['ctrl+k', true, true, false],
+        ['shift+k', false, false, true],
+      ],
+      after: [false, false, false],
+    });
+  });
+
   test('afterprint clears keys whose keyup was swallowed by the print dialog', async () => {
     const result = await page.evaluate(() => {
       const calls = [];
