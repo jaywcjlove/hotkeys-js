@@ -161,6 +161,47 @@ describe('\n   Hotkeys.js Test Case\n', () => {
     }
   });
 
+  test('shortcuts can combine only modifiers', async () => {
+    const result = await page.evaluate(() => {
+      const calls = [];
+      const keys = {
+        Control: { keyCode: 17, flag: 'ctrlKey' },
+        Shift: { keyCode: 16, flag: 'shiftKey' },
+        Alt: { keyCode: 18, flag: 'altKey' },
+      };
+      const held = {};
+      const send = (type, key) => {
+        held[keys[key].flag] = type === 'keydown';
+        document.body.dispatchEvent(new KeyboardEvent(type, {
+          key, code: `${key}Left`, keyCode: keys[key].keyCode, bubbles: true, ...held,
+        }));
+      };
+      const press = (...names) => {
+        names.forEach((key) => send('keydown', key));
+        names.reverse().forEach((key) => send('keyup', key));
+        calls.push('-');
+      };
+      window.hotkeys('shift, ctrl+shift, ctrl+alt+shift', { keyup: true }, (event, handler) => {
+        calls.push(`${event.type} ${handler.key}`);
+      });
+
+      press('Control', 'Shift');
+      press('Control', 'Alt', 'Shift');
+      press('Alt', 'Shift');
+      press('Shift');
+
+      window.hotkeys.unbind('shift, ctrl+shift, ctrl+alt+shift');
+      return calls;
+    });
+
+    expect(result).toEqual([
+      'keydown ctrl+shift', 'keyup ctrl+shift', '-',
+      'keydown ctrl+alt+shift', 'keyup ctrl+alt+shift', '-',
+      '-',
+      'keydown shift', 'keyup shift', '-',
+    ]);
+  });
+
   test('HTML loader', async () => {
     const title = await page.title();
     expect(title).toBe('hotkeys.js');
@@ -1642,6 +1683,33 @@ describe('\n   Hotkeys.js Test Case\n', () => {
     }
   });
 
+  test('a key pressed in a bound element can be released outside of it', async () => {
+    const isolatedPage = await browser.newPage();
+    try {
+      await isolatedPage.setContent('<div id="dialog"><button id="inside">In</button></div><button id="outside">Out</button>');
+      await isolatedPage.addScriptTag({ path: path.resolve(__dirname, '../dist/hotkeys-js.umd.cjs') });
+      await isolatedPage.evaluate(() => {
+        window.calls = [];
+        window.hotkeys('o, p', { element: document.querySelector('#dialog') }, (event, handler) => {
+          window.calls.push(handler.key);
+          if (handler.key === 'o') document.querySelector('#outside').focus();
+        });
+        document.querySelector('#inside').focus();
+      });
+      await isolatedPage.keyboard.press('o');
+      const pressed = await isolatedPage.evaluate(() => {
+        document.querySelector('#inside').focus();
+        return window.hotkeys.getPressedKeyCodes();
+      });
+      await isolatedPage.keyboard.press('p');
+      const calls = await isolatedPage.evaluate(() => window.calls);
+
+      expect({ pressed, calls }).toEqual({ pressed: [], calls: ['o', 'p'] });
+    } finally {
+      await isolatedPage.close();
+    }
+  });
+
   test.each(['blur', 'focus'])('%s clears stale pressed keys and modifier aliases', async (type) => {
     const result = await page.evaluate((eventType) => {
       let calls = 0;
@@ -1694,6 +1762,47 @@ describe('\n   Hotkeys.js Test Case\n', () => {
       before: [65],
       afterInnerFocus: [65],
       afterWindowFocus: [],
+    });
+  });
+
+  test('modifier aliases follow the modifiers of every key event', async () => {
+    const result = await page.evaluate(() => {
+      const calls = [];
+      const press = (type, key, code, keyCode, init) => {
+        document.body.dispatchEvent(new KeyboardEvent(type, {
+          key, code, keyCode, bubbles: true, ...init,
+        }));
+      };
+      const aliases = () => [window.hotkeys.ctrl, window.hotkeys.control, window.hotkeys.shift];
+      window.hotkeys('k, ctrl+k, shift+k', (event, handler) => calls.push([handler.key, ...aliases()]));
+
+      // The keyup of Control got lost.
+      press('keydown', 'Control', 'ControlLeft', 17, { ctrlKey: true });
+      press('keydown', 'k', 'KeyK', 75);
+      press('keyup', 'k', 'KeyK', 75);
+      // The keydown of Control got lost.
+      press('keydown', 'k', 'KeyK', 75, { ctrlKey: true });
+      press('keyup', 'k', 'KeyK', 75, { ctrlKey: true });
+      press('keyup', 'Control', 'ControlLeft', 17);
+      // One of two shift keys is released.
+      press('keydown', 'Shift', 'ShiftLeft', 16, { shiftKey: true });
+      press('keydown', 'Shift', 'ShiftRight', 16, { shiftKey: true });
+      press('keyup', 'Shift', 'ShiftRight', 16, { shiftKey: true });
+      press('keydown', 'K', 'KeyK', 75, { shiftKey: true });
+      press('keyup', 'K', 'KeyK', 75, { shiftKey: true });
+      press('keyup', 'Shift', 'ShiftLeft', 16);
+
+      window.hotkeys.unbind('k, ctrl+k, shift+k');
+      return { calls, after: aliases() };
+    });
+
+    expect(result).toEqual({
+      calls: [
+        ['k', false, false, false],
+        ['ctrl+k', true, true, false],
+        ['shift+k', false, false, true],
+      ],
+      after: [false, false, false],
     });
   });
 
