@@ -136,23 +136,17 @@ const isPressed: IsPressed = (keyCode) => {
 
 /** Loop through and delete all handlers with the specified scope */
 const deleteScope: DeleteScope = (scope, newScope) => {
-  let handlers: HotkeysEvent[];
-  let i: number;
-
   // If no scope is specified, get the current scope
   if (!scope) scope = getScope();
 
   for (const key in _handlers) {
     if (Object.prototype.hasOwnProperty.call(_handlers, key)) {
-      handlers = _handlers[key];
-      for (i = 0; i < handlers.length; ) {
-        if (handlers[i].scope === scope) {
-          const deleteItems = handlers.splice(i, 1);
-          deleteItems.forEach(({ element }) => removeKeyEvent(element));
-        } else {
-          i++;
-        }
-      }
+      const handlers = _handlers[key];
+      // Keep the old array intact: dispatch may be looping over it when a handler deletes its scope.
+      _handlers[key] = handlers.filter((item) => item.scope !== scope);
+      handlers.forEach((item) => {
+        if (item.scope === scope) removeKeyEvent(item.element);
+      });
     }
   }
 
@@ -662,7 +656,8 @@ function trigger(shortcut: string, scope: string = 'all'): void {
     for (const k in _modifier) (hotkeys as any)[k] = _mods[_modifier[k]];
 
     Object.keys(_handlers).forEach((key) => {
-      const dataList = _handlers[key].filter(
+      // A handler called before may have unbound this key
+      const dataList = (_handlers[key] || []).filter(
         (item) => item.scope === scope && (item.shortcut === shortcut || item.shortcut === '*')
       );
       dataList.forEach((data) => {

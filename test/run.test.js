@@ -2448,6 +2448,57 @@ describe('\n   Hotkeys.js Test Case\n', () => {
     expect(result).toEqual(['named', 'cmp', 'after']);
   });
 
+  test('a handler can delete its scope or unbind everything', async () => {
+    const result = await page.evaluate(() => {
+      const calls = [];
+      const errors = [];
+      const onError = (event) => {
+        errors.push(event.message);
+        event.preventDefault();
+      };
+      const press = (key, keyCode) => {
+        ['keydown', 'keyup'].forEach((type) => {
+          document.body.dispatchEvent(new KeyboardEvent(type, { key, code: key, keyCode, bubbles: true }));
+        });
+      };
+      const closeDialog = (event, handler) => {
+        calls.push(`dialog ${handler.key}`);
+        window.hotkeys.deleteScope('dialog');
+      };
+      window.addEventListener('error', onError);
+
+      window.hotkeys('esc', 'dialog', closeDialog);
+      window.hotkeys('esc', () => calls.push('all esc'));
+      window.hotkeys.setScope('dialog');
+      press('Escape', 27);
+
+      window.hotkeys('*', 'dialog', closeDialog);
+      window.hotkeys('*', () => calls.push('all *'));
+      window.hotkeys.setScope('dialog');
+      press('F2', 113);
+
+      window.hotkeys('f8', () => {
+        calls.push('f8');
+        window.hotkeys.unbind();
+      });
+      try {
+        window.hotkeys.trigger('f8');
+      } catch (error) {
+        errors.push(error.message);
+      }
+
+      window.removeEventListener('error', onError);
+      return { calls, errors, scope: window.hotkeys.getScope(), left: window.hotkeys.getAllKeyCodes() };
+    });
+
+    expect(result).toEqual({
+      calls: ['dialog esc', 'all esc', 'dialog *', 'all *', 'f8'],
+      errors: [],
+      scope: 'all',
+      left: [],
+    });
+  });
+
   test('UMD build also loads through AMD and the browser global, with Firefox key codes', async () => {
     const loadBuild = () => page.evaluate(() => new Promise((resolve, reject) => {
       const script = document.createElement('script');
