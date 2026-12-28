@@ -244,20 +244,14 @@ const isPressed = (keyCode) => {
   return _downKeys.indexOf(keyCode) !== -1;
 };
 const deleteScope = (scope, newScope) => {
-  let handlers;
-  let i;
   if (!scope) scope = getScope();
   for (const key in _handlers) {
     if (Object.prototype.hasOwnProperty.call(_handlers, key)) {
-      handlers = _handlers[key];
-      for (i = 0; i < handlers.length; ) {
-        if (handlers[i].scope === scope) {
-          const deleteItems = handlers.splice(i, 1);
-          deleteItems.forEach(({ element }) => removeKeyEvent(element));
-        } else {
-          i++;
-        }
-      }
+      const handlers = _handlers[key];
+      _handlers[key] = handlers.filter((item) => item.scope !== scope);
+      handlers.forEach((item) => {
+        if (item.scope === scope) removeKeyEvent(item.element);
+      });
     }
   }
   if (getScope() === scope) setScope(newScope || "all");
@@ -581,7 +575,7 @@ function trigger(shortcut, scope = "all") {
     for (const k in _mods) _mods[k] = _downKeys.indexOf(Number(k)) !== -1;
     for (const k in _modifier) hotkeys[k] = _mods[_modifier[k]];
     Object.keys(_handlers).forEach((key) => {
-      const dataList = _handlers[key].filter(
+      const dataList = (_handlers[key] || []).filter(
         (item) => item.scope === scope && (item.shortcut === shortcut || item.shortcut === "*")
       );
       dataList.forEach((data) => {
