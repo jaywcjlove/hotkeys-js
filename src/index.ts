@@ -36,6 +36,8 @@ let winListendFocus: { listener: EventListener; capture: boolean } | null =
 let winListendFullscreen: { fullscreen: EventListener; webkit: EventListener } | null = null;
 /** Whether the window has already listened to the afterprint event (to clear stuck _downKeys) */
 let winListendPrint: EventListener | null = null;
+/** Whether the window has already listened to keyup (to clear keys released outside of the bound element) */
+let winListendKeyup: EventListener | null = null;
 /** Default hotkey scope */
 let _scope: string = 'all';
 /** Map to record elements with bound events */
@@ -401,15 +403,16 @@ function dispatch(
   /**
    * -------------------------------
    */
+  // Register special modifier keys to the `hotkeys` object. Every key event
+  // does it, since the events of the modifier itself may never reach the page.
+  for (const k in _modifier) {
+    if (Object.prototype.hasOwnProperty.call(_modifier, k)) {
+      const eventKey = (modifierMap as any)[_modifier[k]] as string;
+      (hotkeys as any)[k] = (event as any)[eventKey];
+    }
+  }
   if (key in _mods) {
     _mods[key] = true;
-    // Register special modifier keys to the `hotkeys` object
-    for (const k in _modifier) {
-      if (Object.prototype.hasOwnProperty.call(_modifier, k)) {
-        const eventKey = (modifierMap as any)[_modifier[k]] as string;
-        (hotkeys as any)[k] = (event as any)[eventKey];
-      }
-    }
 
     if (!asterisk && !(key in _handlers)) return;
   }
@@ -624,6 +627,11 @@ const hotkeys = function hotkeys(
       };
       addEvent(window, 'afterprint', winListendPrint);
     }
+    // Register keyup once: when focus leaves a bound element while a key is held, the element never gets its keyup
+    if (!winListendKeyup) {
+      winListendKeyup = (event) => clearModifier(event as KeyboardEvent);
+      addEvent(window, 'keyup', winListendKeyup);
+    }
   }
 } as HotkeysInterface;
 
@@ -737,6 +745,11 @@ function removeKeyEvent(element: HTMLElement | Document | null): void {
     if (winListendPrint) {
       removeEvent(window, 'afterprint', winListendPrint);
       winListendPrint = null;
+    }
+    // Remove the window keyup listener
+    if (winListendKeyup) {
+      removeEvent(window, 'keyup', winListendKeyup);
+      winListendKeyup = null;
     }
     return;
   }

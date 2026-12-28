@@ -189,6 +189,7 @@
   let winListendFocus = null;
   let winListendFullscreen = null;
   let winListendPrint = null;
+  let winListendKeyup = null;
   let _scope = "all";
   const elementEventMap = /* @__PURE__ */ new Map();
   const code = (x) => _keyMap[x.toLowerCase()] || _modifier[x.toLowerCase()] || x.toUpperCase().charCodeAt(0);
@@ -405,14 +406,14 @@
         _downKeys = _downKeys.filter((k) => k in modifierMap || k === key);
       }
     });
+    for (const k in _modifier) {
+      if (Object.prototype.hasOwnProperty.call(_modifier, k)) {
+        const eventKey = modifierMap[_modifier[k]];
+        hotkeys2[k] = event[eventKey];
+      }
+    }
     if (key in _mods) {
       _mods[key] = true;
-      for (const k in _modifier) {
-        if (Object.prototype.hasOwnProperty.call(_modifier, k)) {
-          const eventKey = modifierMap[_modifier[k]];
-          hotkeys2[k] = event[eventKey];
-        }
-      }
       if (!asterisk && !(key in _handlers)) return;
     }
     for (const e in _mods) {
@@ -565,6 +566,10 @@
         };
         addEvent(window, "afterprint", winListendPrint);
       }
+      if (!winListendKeyup) {
+        winListendKeyup = (event) => clearModifier(event);
+        addEvent(window, "keyup", winListendKeyup);
+      }
     }
   };
   function trigger(shortcut, scope = "all") {
@@ -664,6 +669,10 @@
       if (winListendPrint) {
         removeEvent(window, "afterprint", winListendPrint);
         winListendPrint = null;
+      }
+      if (winListendKeyup) {
+        removeEvent(window, "keyup", winListendKeyup);
+        winListendKeyup = null;
       }
       return;
     }
