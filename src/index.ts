@@ -40,14 +40,14 @@ let winListendPrint: EventListener | null = null;
 let winListendKeyup: EventListener | null = null;
 /** Default hotkey scope */
 let _scope: string = 'all';
-/** Map to record elements with bound events */
+/** Map to record elements with bound events, at most one entry per capture value */
 const elementEventMap = new Map<
   HTMLElement | Document,
   {
     keydownListener: EventListener;
     keyupListenr: EventListener;
     capture: boolean;
-  }
+  }[]
 >();
 
 /** Return key code */
@@ -289,10 +289,11 @@ function eventHandler(
   handler: HotkeysEvent,
   scope: string,
   element: HTMLElement | Document,
+  capture: boolean,
   downKeys: number[],
   mods: Record<number, boolean>
 ): void {
-  if (handler.element !== element) {
+  if (handler.element !== element || handler.capture !== capture) {
     return;
   }
   let modifiersMatch: boolean;
@@ -338,7 +339,8 @@ function eventHandler(
 function dispatch(
   this: any,
   event: KeyboardEvent,
-  element: HTMLElement | Document
+  element: HTMLElement | Document,
+  capture: boolean
 ): void {
   const asterisk = _handlers['*'];
   let key = eventKeyCode(event);
@@ -467,7 +469,7 @@ function dispatch(
         (event.type === 'keydown' && asterisk[i].keydown) ||
         (event.type === 'keyup' && asterisk[i].keyup)
       ) {
-        eventHandler(event, asterisk[i], scope, element, downKeys, mods);
+        eventHandler(event, asterisk[i], scope, element, capture, downKeys, mods);
       }
     }
   }
@@ -491,7 +493,7 @@ function dispatch(
         }
         if (_downKeysCurrent.sort().join('') === downKeys.slice().sort().join('')) {
           // Match found, call the handler
-          eventHandler(event, record, scope, element, downKeys, mods);
+          eventHandler(event, record, scope, element, capture, downKeys, mods);
         }
       }
     }
@@ -567,20 +569,23 @@ const hotkeys = function hotkeys(
       key: keys[i],
       splitKey,
       element,
+      capture,
     });
   }
   // Register hotkey event listeners on the global document
   if (typeof element !== 'undefined' && typeof window !== 'undefined') {
-    if (!elementEventMap.has(element)) {
+    const listeners = elementEventMap.get(element) || [];
+    if (!listeners.some((item) => item.capture === capture)) {
       // @ts-expect-error - window.event is deprecated IE property
       const keydownListener = (event: Event = window.event) =>
-        dispatch(event as KeyboardEvent, element);
+        dispatch(event as KeyboardEvent, element, capture);
       // @ts-expect-error - window.event is deprecated IE property
       const keyupListenr = (event: Event = window.event) => {
-        dispatch(event as KeyboardEvent, element);
+        dispatch(event as KeyboardEvent, element, capture);
         clearModifier(event as KeyboardEvent);
       };
-      elementEventMap.set(element, { keydownListener, keyupListenr, capture });
+      listeners.push({ keydownListener, keyupListenr, capture });
+      elementEventMap.set(element, listeners);
       addEvent(element, 'keydown', keydownListener, capture);
       addEvent(element, 'keyup', keyupListenr, capture);
     }
@@ -700,6 +705,16 @@ function trigger(shortcut: string, scope: string = 'all'): void {
   }
 }
 
+/** Remove the listeners of one element */
+function removeElementListeners(element: HTMLElement | Document): void {
+  const listeners = elementEventMap.get(element) || [];
+  listeners.forEach(({ keydownListener, keyupListenr, capture }) => {
+    removeEvent(element, 'keyup', keyupListenr, capture);
+    removeEvent(element, 'keydown', keydownListener, capture);
+  });
+  elementEventMap.delete(element);
+}
+
 /** Clean up event listeners. After unbinding, check whether the element still has any hotkeys bound. If not, remove its event listeners. */
 function removeKeyEvent(element: HTMLElement | Document | null): void {
   const values = Object.values(_handlers).flat();
@@ -709,18 +724,7 @@ function removeKeyEvent(element: HTMLElement | Document | null): void {
   // last element first left this sweep with an empty map.
   if (values.length <= 0 || elementEventMap.size <= 0) {
     // Remove all event listeners from all elements
-    const eventKeys = Array.from(elementEventMap.keys());
-    eventKeys.forEach((el) => {
-      const { keydownListener, keyupListenr, capture } =
-        elementEventMap.get(el) || {};
-      if (keydownListener && keyupListenr) {
-        removeEvent(el, 'keyup', keyupListenr, capture);
-        removeEvent(el, 'keydown', keydownListener, capture);
-        elementEventMap.delete(el);
-      }
-    });
-    // Clear the elementEventMap
-    elementEventMap.clear();
+    Array.from(elementEventMap.keys()).forEach(removeElementListeners);
     // Clear all handlers
     Object.keys(_handlers).forEach((key) => delete _handlers[key]);
     // Remove the global window focus listeners
@@ -749,15 +753,7 @@ function removeKeyEvent(element: HTMLElement | Document | null): void {
     return;
   }
 
-  if (findindex < 0 && element) {
-    const { keydownListener, keyupListenr, capture } =
-      elementEventMap.get(element) || {};
-    if (keydownListener && keyupListenr) {
-      removeEvent(element, 'keyup', keyupListenr, capture);
-      removeEvent(element, 'keydown', keydownListener, capture);
-      elementEventMap.delete(element);
-    }
-  }
+  if (findindex < 0 && element) removeElementListeners(element);
 }
 
 const _api: Omit<HotkeysAPI, 'noConflict'> = {

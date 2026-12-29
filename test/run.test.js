@@ -1792,6 +1792,46 @@ describe('\n   Hotkeys.js Test Case\n', () => {
     expect(result.calls).toBe(1);
   });
 
+  test('capture applies to each hotkey, not to the first one of the element', async () => {
+    const result = await page.evaluate(() => {
+      const calls = [];
+      const host = document.createElement('div');
+      const inner = document.createElement('div');
+      host.appendChild(inner);
+      document.body.appendChild(host);
+      const press = (key, keyCode) => {
+        ['keydown', 'keyup'].forEach((type) => {
+          inner.dispatchEvent(new KeyboardEvent(type, { key, code: `Key${key.toUpperCase()}`, keyCode, bubbles: true }));
+        });
+      };
+      const log = (event, handler) => {
+        calls.push(`${event.type} ${handler.key} ${event.eventPhase === Event.CAPTURING_PHASE ? 'capture' : 'bubble'}`);
+      };
+
+      window.hotkeys('a', { element: host, keyup: true }, log);
+      window.hotkeys('a, b', { element: host, keyup: true, capture: true }, log);
+      press('a', 65);
+      const pressed = window.hotkeys.getPressedKeyCodes();
+
+      // Keys that never bubble up to the element
+      inner.addEventListener('keydown', (event) => event.stopPropagation());
+      press('b', 66);
+
+      window.hotkeys.unbind('a, b');
+      press('a', 65);
+      host.remove();
+      return { calls, pressed };
+    });
+
+    expect(result).toEqual({
+      calls: [
+        'keydown a capture', 'keydown a bubble', 'keyup a capture', 'keyup a bubble',
+        'keydown b capture', 'keyup b capture',
+      ],
+      pressed: [],
+    });
+  });
+
   test('focus on a page element does not clear keys held for the window', async () => {
     const result = await page.evaluate(() => {
       window.hotkeys('a', () => {});

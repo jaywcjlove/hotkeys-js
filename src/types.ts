@@ -22,6 +22,7 @@ export interface HotkeysEvent {
   key: string;
   splitKey: string;
   element: HTMLElement | Document;
+  capture: boolean;
   keys?: number[];
 }
 
