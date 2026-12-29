@@ -9,10 +9,12 @@ const _keyMap: Record<string, number> = {
   clear: 12,
   enter: 13,
   '↩': 13,
+  '↩\uFE0E': 13, // with the text style selector, as in the README
   return: 13,
   esc: 27,
   escape: 27,
   space: 32,
+  ' ': 32, // `event.key` of the space bar
   left: 37,
   up: 38,
   right: 39,

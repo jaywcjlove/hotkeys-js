@@ -363,6 +363,21 @@ describe('\n   Hotkeys.js Test Case\n', () => {
     ]));
   });
 
+  test('getAllKeyCodes lists only modifiers in mods', async () => {
+    const result = await page.evaluate(() => {
+      const scope = 'only-modifiers';
+      window.hotkeys('a+s, ctrl+a+s', scope, () => {});
+      const codes = window.hotkeys.getAllKeyCodes().filter((item) => item.scope === scope);
+      window.hotkeys.deleteScope(scope);
+      return codes;
+    });
+
+    expect(result).toEqual([
+      { scope: 'only-modifiers', shortcut: 'a+s', mods: [], keys: [65, 83] },
+      { scope: 'only-modifiers', shortcut: 'ctrl+a+s', mods: [17], keys: [17, 65, 83] },
+    ]);
+  });
+
   test('plus key works with a custom splitKey', async () => {
     const result = await page.evaluate(() => {
       const calls = [];
@@ -451,6 +466,22 @@ describe('\n   Hotkeys.js Test Case\n', () => {
     expect(result.space).toBeTruthy();
   });
 
+  test('the return symbol of the README is bindable', async () => {
+    const readme = fs.readFileSync(path.resolve(__dirname, '../README.md'), 'utf8');
+    const symbol = readme.match(/`([^`]+)` return\/Enter/)[1];
+    const result = await page.evaluate((key) => {
+      const calls = [];
+      window.hotkeys(key, () => calls.push('return'));
+      ['keydown', 'keyup'].forEach((type) => {
+        document.body.dispatchEvent(new KeyboardEvent(type, { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true }));
+      });
+      window.hotkeys.unbind(key);
+      return calls;
+    }, symbol);
+
+    expect(result).toEqual(['return']);
+  });
+
   test('HotKeys modern and legacy Enter events Test Case', async () => {
     const result = await page.evaluate(async () => {
       const results = {
@@ -536,6 +567,27 @@ describe('\n   Hotkeys.js Test Case\n', () => {
     });
 
     expect(result).toBeTruthy();
+  });
+
+  test('HotKeys modern space key event Test Case', async () => {
+    const result = await page.evaluate(() => {
+      const calls = [];
+      window.hotkeys('space, ctrl+space', (event, handler) => {
+        calls.push([handler.key, window.hotkeys.isPressed('space'), window.hotkeys.getPressedKeyString()]);
+      });
+      [{}, { ctrlKey: true }].forEach((init) => {
+        ['keydown', 'keyup'].forEach((type) => {
+          document.body.dispatchEvent(new KeyboardEvent(type, { key: ' ', code: 'Space', bubbles: true, ...init }));
+        });
+      });
+      window.hotkeys.unbind('space, ctrl+space');
+      return calls;
+    });
+
+    expect(result).toEqual([
+      ['space', true, ['space']],
+      ['ctrl+space', true, ['space', '⌃']],
+    ]);
   });
 
   test('numpad keys match num_* bindings, not the main keyboard keys', async () => {
