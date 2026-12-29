@@ -25,7 +25,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>726/726</span>
+                <span class='fraction'>719/719</span>
             </div>
         
             
@@ -39,14 +39,14 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>69/69</span>
+                <span class='fraction'>68/68</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>726/726</span>
+                <span class='fraction'>719/719</span>
             </div>
         
             
@@ -783,14 +783,7 @@
 <a name='L718'></a><a href='#L718'>718</a>
 <a name='L719'></a><a href='#L719'>719</a>
 <a name='L720'></a><a href='#L720'>720</a>
-<a name='L721'></a><a href='#L721'>721</a>
-<a name='L722'></a><a href='#L722'>722</a>
-<a name='L723'></a><a href='#L723'>723</a>
-<a name='L724'></a><a href='#L724'>724</a>
-<a name='L725'></a><a href='#L725'>725</a>
-<a name='L726'></a><a href='#L726'>726</a>
-<a name='L727'></a><a href='#L727'>727</a>
-<a name='L728'></a><a href='#L728'>728</a></td><td class="line-coverage quiet"><span class="cline-any cline-yes">1x</span>
+<a name='L721'></a><a href='#L721'>721</a></td><td class="line-coverage quiet"><span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
@@ -802,13 +795,6 @@
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1x</span>
-<span class="cline-any cline-yes">1x</span>
-<span class="cline-any cline-yes">1x</span>
-<span class="cline-any cline-yes">1x</span>
-<span class="cline-any cline-yes">1x</span>
-<span class="cline-any cline-yes">1x</span>
-<span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
@@ -1786,6 +1772,12 @@
     }
     if (getScope() === scope) setScope(newScope || "all");
   };
+  function resetPressedKeys() {
+    _downKeys = [];
+    clearPhysicalKeyCodes();
+    for (const k in _mods) _mods[k] = false;
+    for (const k in _modifier) hotkeys2[k] = false;
+  }
   function clearPhysicalKeyCodes() {
     _physicalKeyCodes.clear();
   }
@@ -2057,35 +2049,21 @@
       if (!winListendFocus) {
         const listener = (event) =&gt; {
           if (event.target !== window) return;
-          _downKeys = [];
-          clearPhysicalKeyCodes();
-          for (const k in _mods) _mods[k] = false;
-          for (const k in _modifier) hotkeys22[k] = false;
+          resetPressedKeys();
         };
         winListendFocus = { listener, capture };
         addEvent(window, "focus", listener, capture);
         addEvent(window, "blur", listener, capture);
       }
       if (!winListendFullscreen &amp;&amp; typeof document !== "undefined") {
-        const onFullscreenChange = () =&gt; {
-          _downKeys = [];
-          clearPhysicalKeyCodes();
-          for (const k in _mods) _mods[k] = false;
-          for (const k in _modifier) hotkeys22[k] = false;
-        };
-        const fullscreenListener = onFullscreenChange;
-        const webkitListener = onFullscreenChange;
+        const fullscreenListener = resetPressedKeys;
+        const webkitListener = resetPressedKeys;
         document.addEventListener("fullscreenchange", fullscreenListener);
         document.addEventListener("webkitfullscreenchange", webkitListener);
         winListendFullscreen = { fullscreen: fullscreenListener, webkit: webkitListener };
       }
       if (!winListendPrint) {
-        winListendPrint = () =&gt; {
-          _downKeys = [];
-          clearPhysicalKeyCodes();
-          for (const k in _mods) _mods[k] = false;
-          for (const k in _modifier) hotkeys22[k] = false;
-        };
+        winListendPrint = resetPressedKeys;
         addEvent(window, "afterprint", winListendPrint);
       }
       if (!winListendKeyup) {
@@ -2177,6 +2155,7 @@
     const values = Object.values(_handlers).flat();
     const findindex = values.findIndex(({ element: el }) =&gt; el === element);
     if (values.length &lt;= 0 || elementEventMap.size &lt;= 0) {
+      resetPressedKeys();
       Array.from(elementEventMap.keys()).forEach(removeElementListeners);
       Object.keys(_handlers).forEach((key) =&gt; delete _handlers[key]);
       if (winListendFocus) {
@@ -2251,7 +2230,7 @@ if (typeof define === "function" &amp;&amp; define.amd) {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-29T17:06:11.404Z
+                at 2026-12-29T17:39:20.286Z
             </div>
         <script src="prettify.js"></script>
         <script>

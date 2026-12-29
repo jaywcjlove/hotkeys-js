@@ -267,6 +267,12 @@
     }
     if (getScope() === scope) setScope(newScope || "all");
   };
+  function resetPressedKeys() {
+    _downKeys = [];
+    clearPhysicalKeyCodes();
+    for (const k in _mods) _mods[k] = false;
+    for (const k in _modifier) hotkeys2[k] = false;
+  }
   function clearPhysicalKeyCodes() {
     _physicalKeyCodes.clear();
   }
@@ -538,35 +544,21 @@
       if (!winListendFocus) {
         const listener = (event) => {
           if (event.target !== window) return;
-          _downKeys = [];
-          clearPhysicalKeyCodes();
-          for (const k in _mods) _mods[k] = false;
-          for (const k in _modifier) hotkeys22[k] = false;
+          resetPressedKeys();
         };
         winListendFocus = { listener, capture };
         addEvent(window, "focus", listener, capture);
         addEvent(window, "blur", listener, capture);
       }
       if (!winListendFullscreen && typeof document !== "undefined") {
-        const onFullscreenChange = () => {
-          _downKeys = [];
-          clearPhysicalKeyCodes();
-          for (const k in _mods) _mods[k] = false;
-          for (const k in _modifier) hotkeys22[k] = false;
-        };
-        const fullscreenListener = onFullscreenChange;
-        const webkitListener = onFullscreenChange;
+        const fullscreenListener = resetPressedKeys;
+        const webkitListener = resetPressedKeys;
         document.addEventListener("fullscreenchange", fullscreenListener);
         document.addEventListener("webkitfullscreenchange", webkitListener);
         winListendFullscreen = { fullscreen: fullscreenListener, webkit: webkitListener };
       }
       if (!winListendPrint) {
-        winListendPrint = () => {
-          _downKeys = [];
-          clearPhysicalKeyCodes();
-          for (const k in _mods) _mods[k] = false;
-          for (const k in _modifier) hotkeys22[k] = false;
-        };
+        winListendPrint = resetPressedKeys;
         addEvent(window, "afterprint", winListendPrint);
       }
       if (!winListendKeyup) {
@@ -658,6 +650,7 @@
     const values = Object.values(_handlers).flat();
     const findindex = values.findIndex(({ element: el }) => el === element);
     if (values.length <= 0 || elementEventMap.size <= 0) {
+      resetPressedKeys();
       Array.from(elementEventMap.keys()).forEach(removeElementListeners);
       Object.keys(_handlers).forEach((key) => delete _handlers[key]);
       if (winListendFocus) {
