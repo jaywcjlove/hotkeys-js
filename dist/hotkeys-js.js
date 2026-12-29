@@ -26,7 +26,8 @@ function getMods(modifier, key) {
   const modsKeys = key.slice(0, key.length - 1);
   const modsCodes = [];
   for (let i = 0; i < modsKeys.length; i++) {
-    modsCodes.push(modifier[modsKeys[i].toLowerCase()]);
+    const modCode = modifier[modsKeys[i].toLowerCase()];
+    if (modCode) modsCodes.push(modCode);
   }
   return modsCodes;
 }

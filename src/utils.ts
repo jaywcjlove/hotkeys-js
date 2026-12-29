@@ -35,12 +35,13 @@ function removeEvent(
   }
 }
 
-/** Convert modifier keys to their corresponding key codes */
+/** Convert modifier keys to their corresponding key codes, other keys like `a` in `ctrl+a+s` are left out */
 function getMods(modifier: Record<string, number>, key: string[]): number[] {
   const modsKeys = key.slice(0, key.length - 1);
   const modsCodes: number[] = [];
   for (let i = 0; i < modsKeys.length; i++) {
-    modsCodes.push(modifier[modsKeys[i].toLowerCase()]);
+    const modCode = modifier[modsKeys[i].toLowerCase()];
+    if (modCode) modsCodes.push(modCode);
   }
   return modsCodes;
 }
