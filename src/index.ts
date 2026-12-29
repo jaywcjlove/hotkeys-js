@@ -154,6 +154,13 @@ const deleteScope: DeleteScope = (scope, newScope) => {
   if (getScope() === scope) setScope(newScope || 'all');
 };
 
+function resetPressedKeys(): void {
+  _downKeys = [];
+  clearPhysicalKeyCodes();
+  for (const k in _mods) _mods[k] = false;
+  for (const k in _modifier) (hotkeys as any)[k] = false;
+}
+
 function clearPhysicalKeyCodes(): void {
   _physicalKeyCodes.clear();
 }
@@ -594,10 +601,7 @@ const hotkeys = function hotkeys(
     if (!winListendFocus) {
       const listener = (event: Event) => {
         if (event.target !== window) return;
-        _downKeys = [];
-        clearPhysicalKeyCodes();
-        for (const k in _mods) _mods[k] = false;
-        for (const k in _modifier) (hotkeys as any)[k] = false;
+        resetPressedKeys();
       };
       winListendFocus = { listener, capture };
       addEvent(window, 'focus', listener, capture);
@@ -605,26 +609,15 @@ const hotkeys = function hotkeys(
     }
     // Register fullscreen change once: keyup can be lost when entering fullscreen (e.g. Alt+F), so clear stuck keys
     if (!winListendFullscreen && typeof document !== 'undefined') {
-      const onFullscreenChange = () => {
-        _downKeys = [];
-        clearPhysicalKeyCodes();
-        for (const k in _mods) _mods[k] = false;
-        for (const k in _modifier) (hotkeys as any)[k] = false;
-      };
-      const fullscreenListener = onFullscreenChange as EventListener;
-      const webkitListener = onFullscreenChange as EventListener;
+      const fullscreenListener = resetPressedKeys;
+      const webkitListener = resetPressedKeys;
       document.addEventListener('fullscreenchange', fullscreenListener);
       document.addEventListener('webkitfullscreenchange', webkitListener);
       winListendFullscreen = { fullscreen: fullscreenListener, webkit: webkitListener };
     }
     // Register afterprint once: the print dialog swallows keyup and Chrome sends no focus event after it, so clear stuck keys
     if (!winListendPrint) {
-      winListendPrint = () => {
-        _downKeys = [];
-        clearPhysicalKeyCodes();
-        for (const k in _mods) _mods[k] = false;
-        for (const k in _modifier) (hotkeys as any)[k] = false;
-      };
+      winListendPrint = resetPressedKeys;
       addEvent(window, 'afterprint', winListendPrint);
     }
     // Register keyup once: when focus leaves a bound element while a key is held, the element never gets its keyup
@@ -728,6 +721,7 @@ function removeKeyEvent(element: HTMLElement | Document | null): void {
   // Full teardown must see the map before the per-element delete. Removing the
   // last element first left this sweep with an empty map.
   if (values.length <= 0 || elementEventMap.size <= 0) {
+    resetPressedKeys();
     // Remove all event listeners from all elements
     Array.from(elementEventMap.keys()).forEach(removeElementListeners);
     // Clear all handlers
