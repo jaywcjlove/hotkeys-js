@@ -363,6 +363,21 @@ describe('\n   Hotkeys.js Test Case\n', () => {
     ]));
   });
 
+  test('getAllKeyCodes lists only modifiers in mods', async () => {
+    const result = await page.evaluate(() => {
+      const scope = 'only-modifiers';
+      window.hotkeys('a+s, ctrl+a+s', scope, () => {});
+      const codes = window.hotkeys.getAllKeyCodes().filter((item) => item.scope === scope);
+      window.hotkeys.deleteScope(scope);
+      return codes;
+    });
+
+    expect(result).toEqual([
+      { scope: 'only-modifiers', shortcut: 'a+s', mods: [], keys: [65, 83] },
+      { scope: 'only-modifiers', shortcut: 'ctrl+a+s', mods: [17], keys: [17, 65, 83] },
+    ]);
+  });
+
   test('plus key works with a custom splitKey', async () => {
     const result = await page.evaluate(() => {
       const calls = [];
