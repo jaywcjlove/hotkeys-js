@@ -9,6 +9,7 @@ const _keyMap: Record<string, number> = {
   clear: 12,
   enter: 13,
   '↩': 13,
+  '↩\uFE0E': 13, // with the text style selector, as in the README
   return: 13,
   esc: 27,
   escape: 27,

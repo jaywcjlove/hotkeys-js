@@ -30,7 +30,8 @@
     const modsKeys = key.slice(0, key.length - 1);
     const modsCodes = [];
     for (let i = 0; i < modsKeys.length; i++) {
-      modsCodes.push(modifier[modsKeys[i].toLowerCase()]);
+      const modCode = modifier[modsKeys[i].toLowerCase()];
+      if (modCode) modsCodes.push(modCode);
     }
     return modsCodes;
   }
@@ -91,6 +92,8 @@
     clear: 12,
     enter: 13,
     "↩": 13,
+    "↩︎": 13,
+    // with the text style selector, as in the README
     return: 13,
     esc: 27,
     escape: 27,
