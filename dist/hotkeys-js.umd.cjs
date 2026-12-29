@@ -35,17 +35,17 @@
     }
     return modsCodes;
   }
-  function getKeys(key) {
+  function getKeys(key, splitKey) {
     if (typeof key !== "string") key = "";
-    key = key.replace(/\s/g, "");
-    const keys = key.split(",");
+    key = key.replace(/\s/g, (blank) => splitKey.indexOf(blank) === -1 ? "" : blank);
+    const keys = key.trim().split(",");
     let index = keys.lastIndexOf("");
     for (; index >= 0; ) {
       keys[index - 1] += ",";
       keys.splice(index, 1);
       index = keys.lastIndexOf("");
     }
-    return keys;
+    return keys.map((item) => item.trim());
   }
   function compareArray(a1, a2) {
     const arr1 = a1.length >= a2.length ? a1 : a2;
@@ -335,7 +335,7 @@
     method,
     splitKey = "+"
   }) => {
-    const multipleKeys = getKeys(key);
+    const multipleKeys = getKeys(key, splitKey);
     multipleKeys.forEach((originKey) => {
       const unbindKeys = originKey.split(splitKey);
       const len = unbindKeys.length;
@@ -476,7 +476,6 @@
   const hotkeys2 = function hotkeys22(key, option, method) {
     _downKeys = [];
     clearPhysicalKeyCodes();
-    const keys = getKeys(key);
     let mods = [];
     let scope = "all";
     let element = document;
@@ -500,6 +499,7 @@
       if (opts.single === true) single = true;
     }
     if (typeof option === "string") scope = option;
+    const keys = getKeys(key, splitKey);
     if (single) unbind({ key, scope, splitKey });
     for (; i < keys.length; i++) {
       const currentKey = keys[i].split(splitKey);

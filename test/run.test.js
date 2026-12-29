@@ -378,6 +378,37 @@ describe('\n   Hotkeys.js Test Case\n', () => {
     ]);
   });
 
+  test('splitKey can contain a blank', async () => {
+    const result = await page.evaluate(() => {
+      const calls = [];
+      const log = (event, handler) => calls.push(handler.key);
+      const press = (key, keyCode, ctrlKey) => {
+        ['keydown', 'keyup'].forEach((type) => {
+          document.body.dispatchEvent(new KeyboardEvent(type, {
+            key, keyCode, ctrlKey, bubbles: true,
+          }));
+        });
+      };
+      window.hotkeys('ctrl a, ctrl ,, ctrl b', { splitKey: ' ' }, log);
+      window.hotkeys('ctrl + d, e', { splitKey: ' + ' }, log);
+
+      press('a', 65, true);
+      press('b', 66, true);
+      press(',', 188, true);
+      press('c', 67, false);
+      press('d', 68, true);
+      press('e', 69, false);
+
+      window.hotkeys.unbind({ key: 'ctrl b, ctrl a, ctrl ,', splitKey: ' ' });
+      window.hotkeys.unbind({ key: 'ctrl + d, e', splitKey: ' + ' });
+      press('a', 65, true);
+      press('d', 68, true);
+      return calls;
+    });
+
+    expect(result).toEqual(['ctrl a', 'ctrl b', 'ctrl ,', 'ctrl + d', 'e']);
+  });
+
   test('plus key works with a custom splitKey', async () => {
     const result = await page.evaluate(() => {
       const calls = [];
