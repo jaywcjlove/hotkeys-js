@@ -258,7 +258,7 @@ const eachUnbind = ({
   method,
   splitKey = '+',
 }: UnbindInfo): void => {
-  const multipleKeys = getKeys(key);
+  const multipleKeys = getKeys(key, splitKey);
   multipleKeys.forEach((originKey) => {
     const unbindKeys = originKey.split(splitKey);
     const len = unbindKeys.length;
@@ -507,8 +507,6 @@ const hotkeys = function hotkeys(
 ): void {
   _downKeys = [];
   clearPhysicalKeyCodes();
-  /** List of hotkeys to handle */
-  const keys = getKeys(key);
   let mods: number[] = [];
   /** Default scope is 'all', meaning effective in all scopes */
   let scope: string = 'all';
@@ -540,6 +538,9 @@ const hotkeys = function hotkeys(
   }
 
   if (typeof option === 'string') scope = option;
+
+  /** List of hotkeys to handle */
+  const keys = getKeys(key, splitKey);
 
   // If only one callback is allowed, unbind the existing one first
   if (single) unbind({ key, scope, splitKey });
@@ -643,6 +644,10 @@ function trigger(shortcut: string, scope: string = 'all'): void {
 
   // Exact separators take priority; wildcard-only triggers use their own.
   const handlers = Object.values(_handlers).flat();
+  // Bindings are stored without the blanks they were written with.
+  if (!handlers.some((item) => item.shortcut === shortcut)) {
+    shortcut = shortcut.replace(/\s/g, '');
+  }
   const binding = handlers.find(
     (item) => item.scope === scope && item.shortcut === shortcut
   ) || handlers.find((item) => item.scope === scope && item.shortcut === '*');

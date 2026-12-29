@@ -47,10 +47,11 @@ function getMods(modifier: Record<string, number>, key: string[]): number[] {
 }
 
 /** Process the input key string and convert it to an array */
-function getKeys(key: string | undefined): string[] {
+function getKeys(key: string | undefined, splitKey: string): string[] {
   if (typeof key !== 'string') key = '';
-  key = key.replace(/\s/g, ''); // Match any whitespace character, including spaces, tabs, form feeds, etc.
-  const keys = key.split(','); // Allow multiple shortcuts separated by ','
+  // Match any whitespace character, including spaces, tabs, form feeds, etc., unless it separates the keys
+  key = key.replace(/\s/g, (blank) => (splitKey.indexOf(blank) === -1 ? '' : blank));
+  const keys = key.trim().split(','); // Allow multiple shortcuts separated by ','
   let index = keys.lastIndexOf('');
 
   // Shortcut may include ',' — special handling needed
@@ -60,7 +61,7 @@ function getKeys(key: string | undefined): string[] {
     index = keys.lastIndexOf('');
   }
 
-  return keys;
+  return keys.map((item) => item.trim());
 }
 
 /** Compare arrays of modifier keys */

@@ -378,6 +378,37 @@ describe('\n   Hotkeys.js Test Case\n', () => {
     ]);
   });
 
+  test('splitKey can contain a blank', async () => {
+    const result = await page.evaluate(() => {
+      const calls = [];
+      const log = (event, handler) => calls.push(handler.key);
+      const press = (key, keyCode, ctrlKey) => {
+        ['keydown', 'keyup'].forEach((type) => {
+          document.body.dispatchEvent(new KeyboardEvent(type, {
+            key, keyCode, ctrlKey, bubbles: true,
+          }));
+        });
+      };
+      window.hotkeys('ctrl a, ctrl ,, ctrl b', { splitKey: ' ' }, log);
+      window.hotkeys('ctrl + d, e', { splitKey: ' + ' }, log);
+
+      press('a', 65, true);
+      press('b', 66, true);
+      press(',', 188, true);
+      press('c', 67, false);
+      press('d', 68, true);
+      press('e', 69, false);
+
+      window.hotkeys.unbind({ key: 'ctrl b, ctrl a, ctrl ,', splitKey: ' ' });
+      window.hotkeys.unbind({ key: 'ctrl + d, e', splitKey: ' + ' });
+      press('a', 65, true);
+      press('d', 68, true);
+      return calls;
+    });
+
+    expect(result).toEqual(['ctrl a', 'ctrl b', 'ctrl ,', 'ctrl + d', 'e']);
+  });
+
   test('plus key works with a custom splitKey', async () => {
     const result = await page.evaluate(() => {
       const calls = [];
@@ -893,6 +924,24 @@ describe('\n   Hotkeys.js Test Case\n', () => {
     });
 
     expect(result).toBe(1);
+  });
+
+  test('Hotkey trigger accepts a shortcut written with blanks', async () => {
+    const result = await page.evaluate(() => {
+      const calls = [];
+      window.hotkeys('ctrl + o', (event, handler) => {
+        calls.push([handler.key, event.key, event.ctrlKey, handler.keys]);
+      });
+      window.hotkeys.trigger('ctrl + o');
+      window.hotkeys.trigger('ctrl+o');
+      window.hotkeys.unbind('ctrl + o');
+      return calls;
+    });
+
+    expect(result).toEqual([
+      ['ctrl+o', 'o', true, [17, 79]],
+      ['ctrl+o', 'o', true, [17, 79]],
+    ]);
   });
 
   test('Hotkey trigger ignores bindings without a callback', async () => {
