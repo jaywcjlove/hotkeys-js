@@ -332,6 +332,35 @@ describe('\n   Hotkeys.js Test Case\n', () => {
     expect(result.unbindResult).toBeUndefined();
   });
 
+  test('unbinding the last shortcut clears held keys before rebinding', async () => {
+    const tab = await browser.newPage();
+    try {
+      await tab.goto(page.url());
+      await tab.evaluate(() => {
+        window.hotkeys.unbind();
+        window.hotkeys.setScope('teardown');
+        window.hotkeys('ctrl+a', 'teardown', () => {});
+      });
+      const state = () => tab.evaluate(() => {
+        const h = window.hotkeys;
+        return [h.getPressedKeyCodes(), h.isPressed('a'), h.isPressed('ctrl'), h.ctrl, h.control];
+      });
+      await tab.keyboard.down('Control');
+      await tab.keyboard.down('a');
+      expect(await state()).toEqual([[17, 65], true, true, true, true]);
+
+      await tab.evaluate(() => window.hotkeys.unbind('ctrl+a', 'teardown'));
+      await tab.keyboard.up('a');
+      await tab.keyboard.up('Control');
+      const released = await state();
+      await tab.evaluate(() => window.hotkeys('b', () => {}));
+      expect(released).toEqual([[], false, false, false, false]);
+      expect(await state()).toEqual([[], false, false, false, false]);
+    } finally {
+      await tab.close();
+    }
+  });
+
   test('getAllKeyCodes Test Case', async () => {
     const result = await page.evaluate(() => {
       return window.hotkeys.getAllKeyCodes();
