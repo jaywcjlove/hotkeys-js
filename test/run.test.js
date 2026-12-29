@@ -446,6 +446,28 @@ describe('\n   Hotkeys.js Test Case\n', () => {
     expect(result).toEqual(['+', 'ctrl-+', 'shift-+', '+', 'ctrl-+', '1']);
   });
 
+  test('shift+? works on every layout', async () => {
+    const result = await page.evaluate(() => {
+      const calls = [];
+      window.hotkeys('shift+?', (event) => calls.push(event.code));
+      [
+        ['Slash', 191], // US
+        ['Minus', 219], // German
+        ['KeyM', 188], // French
+      ].forEach(([code, keyCode]) => {
+        ['keydown', 'keyup'].forEach((type) => {
+          document.body.dispatchEvent(new KeyboardEvent(type, {
+            key: '?', code, keyCode, shiftKey: true, bubbles: true,
+          }));
+        });
+      });
+      window.hotkeys.unbind('shift+?');
+      return calls;
+    });
+
+    expect(result).toEqual(['Slash', 'Minus', 'KeyM']);
+  });
+
   test('HotKeys Special keys Test Case', async () => {
     const result = await page.evaluate(async () => {
       const results = {};
