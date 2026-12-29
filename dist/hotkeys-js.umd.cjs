@@ -349,8 +349,8 @@
       unbindElements.forEach((element) => removeKeyEvent(element));
     });
   };
-  function eventHandler(event, handler, scope, element, downKeys, mods) {
-    if (handler.element !== element) {
+  function eventHandler(event, handler, scope, element, capture, downKeys, mods) {
+    if (handler.element !== element || handler.capture !== capture) {
       return;
     }
     let modifiersMatch;
@@ -377,7 +377,7 @@
       }
     }
   }
-  function dispatch(event, element) {
+  function dispatch(event, element, capture) {
     const asterisk = _handlers["*"];
     let key = eventKeyCode(event);
     if (event.key && event.key.toLowerCase() === "capslock") {
@@ -444,7 +444,7 @@
     if (asterisk) {
       for (let i = 0; i < asterisk.length; i++) {
         if (event.type === "keydown" && asterisk[i].keydown || event.type === "keyup" && asterisk[i].keyup) {
-          eventHandler(event, asterisk[i], scope, element, downKeys, mods);
+          eventHandler(event, asterisk[i], scope, element, capture, downKeys, mods);
         }
       }
     }
@@ -462,7 +462,7 @@
             _downKeysCurrent.push(code(keyShortcut[a]));
           }
           if (_downKeysCurrent.sort().join("") === downKeys.slice().sort().join("")) {
-            eventHandler(event, record, scope, element, downKeys, mods);
+            eventHandler(event, record, scope, element, capture, downKeys, mods);
           }
         }
       }
@@ -512,17 +512,20 @@
         method,
         key: keys[i],
         splitKey,
-        element
+        element,
+        capture
       });
     }
     if (typeof element !== "undefined" && typeof window !== "undefined") {
-      if (!elementEventMap.has(element)) {
-        const keydownListener = (event = window.event) => dispatch(event, element);
+      const listeners = elementEventMap.get(element) || [];
+      if (!listeners.some((item) => item.capture === capture)) {
+        const keydownListener = (event = window.event) => dispatch(event, element, capture);
         const keyupListenr = (event = window.event) => {
-          dispatch(event, element);
+          dispatch(event, element, capture);
           clearModifier(event);
         };
-        elementEventMap.set(element, { keydownListener, keyupListenr, capture });
+        listeners.push({ keydownListener, keyupListenr, capture });
+        elementEventMap.set(element, listeners);
         addEvent(element, "keydown", keydownListener, capture);
         addEvent(element, "keyup", keyupListenr, capture);
       }
@@ -634,20 +637,19 @@
       for (const k in _modifier) hotkeys2[k] = previousModifiers[k];
     }
   }
+  function removeElementListeners(element) {
+    const listeners = elementEventMap.get(element) || [];
+    listeners.forEach(({ keydownListener, keyupListenr, capture }) => {
+      removeEvent(element, "keyup", keyupListenr, capture);
+      removeEvent(element, "keydown", keydownListener, capture);
+    });
+    elementEventMap.delete(element);
+  }
   function removeKeyEvent(element) {
     const values = Object.values(_handlers).flat();
     const findindex = values.findIndex(({ element: el }) => el === element);
     if (values.length <= 0 || elementEventMap.size <= 0) {
-      const eventKeys = Array.from(elementEventMap.keys());
-      eventKeys.forEach((el) => {
-        const { keydownListener, keyupListenr, capture } = elementEventMap.get(el) || {};
-        if (keydownListener && keyupListenr) {
-          removeEvent(el, "keyup", keyupListenr, capture);
-          removeEvent(el, "keydown", keydownListener, capture);
-          elementEventMap.delete(el);
-        }
-      });
-      elementEventMap.clear();
+      Array.from(elementEventMap.keys()).forEach(removeElementListeners);
       Object.keys(_handlers).forEach((key) => delete _handlers[key]);
       if (winListendFocus) {
         const { listener, capture } = winListendFocus;
@@ -670,14 +672,7 @@
       }
       return;
     }
-    if (findindex < 0 && element) {
-      const { keydownListener, keyupListenr, capture } = elementEventMap.get(element) || {};
-      if (keydownListener && keyupListenr) {
-        removeEvent(element, "keyup", keyupListenr, capture);
-        removeEvent(element, "keydown", keydownListener, capture);
-        elementEventMap.delete(element);
-      }
-    }
+    if (findindex < 0 && element) removeElementListeners(element);
   }
   const _api = {
     getPressedKeyString,
