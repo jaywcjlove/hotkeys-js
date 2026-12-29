@@ -644,6 +644,10 @@ function trigger(shortcut: string, scope: string = 'all'): void {
 
   // Exact separators take priority; wildcard-only triggers use their own.
   const handlers = Object.values(_handlers).flat();
+  // Bindings are stored without the blanks they were written with.
+  if (!handlers.some((item) => item.shortcut === shortcut)) {
+    shortcut = shortcut.replace(/\s/g, '');
+  }
   const binding = handlers.find(
     (item) => item.scope === scope && item.shortcut === shortcut
   ) || handlers.find((item) => item.scope === scope && item.shortcut === '*');

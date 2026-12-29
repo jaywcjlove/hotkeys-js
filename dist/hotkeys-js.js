@@ -577,6 +577,9 @@ function trigger(shortcut, scope = "all") {
   const previousModifiers = {};
   for (const k in _modifier) previousModifiers[k] = hotkeys[k];
   const handlers = Object.values(_handlers).flat();
+  if (!handlers.some((item) => item.shortcut === shortcut)) {
+    shortcut = shortcut.replace(/\s/g, "");
+  }
   const binding = handlers.find(
     (item) => item.scope === scope && item.shortcut === shortcut
   ) || handlers.find((item) => item.scope === scope && item.shortcut === "*");
