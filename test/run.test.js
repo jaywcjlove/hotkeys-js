@@ -873,6 +873,24 @@ describe('\n   Hotkeys.js Test Case\n', () => {
     expect(result).toBe(1);
   });
 
+  test('Hotkey trigger accepts a shortcut written with blanks', async () => {
+    const result = await page.evaluate(() => {
+      const calls = [];
+      window.hotkeys('ctrl + o', (event, handler) => {
+        calls.push([handler.key, event.key, event.ctrlKey, handler.keys]);
+      });
+      window.hotkeys.trigger('ctrl + o');
+      window.hotkeys.trigger('ctrl+o');
+      window.hotkeys.unbind('ctrl + o');
+      return calls;
+    });
+
+    expect(result).toEqual([
+      ['ctrl+o', 'o', true, [17, 79]],
+      ['ctrl+o', 'o', true, [17, 79]],
+    ]);
+  });
+
   test('Hotkey trigger ignores bindings without a callback', async () => {
     const result = await page.evaluate(() => {
       window.hotkeys('a');
