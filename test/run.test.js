@@ -569,6 +569,27 @@ describe('\n   Hotkeys.js Test Case\n', () => {
     expect(result).toBeTruthy();
   });
 
+  test('HotKeys modern space key event Test Case', async () => {
+    const result = await page.evaluate(() => {
+      const calls = [];
+      window.hotkeys('space, ctrl+space', (event, handler) => {
+        calls.push([handler.key, window.hotkeys.isPressed('space'), window.hotkeys.getPressedKeyString()]);
+      });
+      [{}, { ctrlKey: true }].forEach((init) => {
+        ['keydown', 'keyup'].forEach((type) => {
+          document.body.dispatchEvent(new KeyboardEvent(type, { key: ' ', code: 'Space', bubbles: true, ...init }));
+        });
+      });
+      window.hotkeys.unbind('space, ctrl+space');
+      return calls;
+    });
+
+    expect(result).toEqual([
+      ['space', true, ['space']],
+      ['ctrl+space', true, ['space', '⌃']],
+    ]);
+  });
+
   test('numpad keys match num_* bindings, not the main keyboard keys', async () => {
     const result = await page.evaluate(() => {
       const calls = [];

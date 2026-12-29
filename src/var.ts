@@ -14,6 +14,7 @@ const _keyMap: Record<string, number> = {
   esc: 27,
   escape: 27,
   space: 32,
+  ' ': 32, // `event.key` of the space bar
   left: 37,
   up: 38,
   right: 39,
