@@ -2569,6 +2569,45 @@ describe('\n   Hotkeys.js Test Case\n', () => {
     expect(result.replacedWithPrevious).toBe(true);
   });
 
+  test('unbind removes the capture listeners of an element that keeps other shortcuts', async () => {
+    const result = await page.evaluate(() => {
+      const host = document.createElement('div');
+      const inner = document.createElement('div');
+      host.append(inner);
+      document.body.append(host);
+      inner.addEventListener('keydown', (event) => event.stopPropagation());
+      const press = () => {
+        inner.dispatchEvent(new KeyboardEvent('keydown', { key: 'x', code: 'KeyX', keyCode: 88, bubbles: true }));
+        const pressed = window.hotkeys.getPressedKeyCodes();
+        inner.dispatchEvent(new KeyboardEvent('keyup', { key: 'x', code: 'KeyX', keyCode: 88, bubbles: true }));
+        return pressed;
+      };
+      window.hotkeys('b', { element: host }, () => {});
+      window.hotkeys('a', { element: host, capture: true }, () => {});
+      const bound = press();
+      window.hotkeys.unbind('a');
+      const unbound = press();
+
+      window.hotkeys('a', { element: host, capture: true, scope: 'capture-scope' }, () => {});
+      window.hotkeys.deleteScope('capture-scope');
+      const deleted = press();
+
+      // The other listeners still work, and the removed ones can be added again.
+      let calls = 0;
+      window.hotkeys('b', { element: host }, () => { calls += 1; });
+      host.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', code: 'KeyB', keyCode: 66 }));
+      host.dispatchEvent(new KeyboardEvent('keyup', { key: 'b', code: 'KeyB', keyCode: 66 }));
+      window.hotkeys('a', { element: host, capture: true }, () => {});
+      const boundAgain = press();
+
+      window.hotkeys.unbind('a, b');
+      host.remove();
+      return { bound, unbound, deleted, calls, boundAgain };
+    });
+
+    expect(result).toEqual({ bound: [88], unbound: [], deleted: [], calls: 1, boundAgain: [88] });
+  });
+
   test('unbind() removes every shortcut and a later binding still works', async () => {
     const result = await page.evaluate(() => {
       window.hotkeys.setScope('all');

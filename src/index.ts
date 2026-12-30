@@ -703,27 +703,31 @@ function trigger(shortcut: string, scope: string = 'all'): void {
   }
 }
 
-/** Remove the listeners of one element */
-function removeElementListeners(element: HTMLElement | Document): void {
-  const listeners = elementEventMap.get(element) || [];
-  listeners.forEach(({ keydownListener, keyupListenr, capture }) => {
-    removeEvent(element, 'keyup', keyupListenr, capture);
-    removeEvent(element, 'keydown', keydownListener, capture);
+/** Remove the listeners of one element, except those with a capture value that is still used */
+function removeElementListeners(
+  element: HTMLElement | Document,
+  usedCaptures: boolean[] = []
+): void {
+  const remaining = (elementEventMap.get(element) || []).filter((item) => {
+    if (usedCaptures.includes(item.capture)) return true;
+    removeEvent(element, 'keyup', item.keyupListenr, item.capture);
+    removeEvent(element, 'keydown', item.keydownListener, item.capture);
+    return false;
   });
-  elementEventMap.delete(element);
+  if (remaining.length > 0) elementEventMap.set(element, remaining);
+  else elementEventMap.delete(element);
 }
 
-/** Clean up event listeners. After unbinding, check whether the element still has any hotkeys bound. If not, remove its event listeners. */
+/** Clean up event listeners. After unbinding, check whether the element still has any hotkeys bound. Remove the event listeners that are not used anymore. */
 function removeKeyEvent(element: HTMLElement | Document | null): void {
   const values = Object.values(_handlers).flat();
-  const findindex = values.findIndex(({ element: el }) => el === element);
 
   // Full teardown must see the map before the per-element delete. Removing the
   // last element first left this sweep with an empty map.
   if (values.length <= 0 || elementEventMap.size <= 0) {
     resetPressedKeys();
     // Remove all event listeners from all elements
-    Array.from(elementEventMap.keys()).forEach(removeElementListeners);
+    Array.from(elementEventMap.keys()).forEach((el) => removeElementListeners(el));
     // Clear all handlers
     Object.keys(_handlers).forEach((key) => delete _handlers[key]);
     // Remove the global window focus listeners
@@ -752,7 +756,10 @@ function removeKeyEvent(element: HTMLElement | Document | null): void {
     return;
   }
 
-  if (findindex < 0 && element) removeElementListeners(element);
+  if (element) {
+    const usedCaptures = values.filter((item) => item.element === element).map((item) => item.capture);
+    removeElementListeners(element, usedCaptures);
+  }
 }
 
 const _api: Omit<HotkeysAPI, 'noConflict'> = {
