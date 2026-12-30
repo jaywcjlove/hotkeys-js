@@ -378,16 +378,15 @@ hotkeys.unbind('o, enter', 'issues');
 hotkeys.unbind('o, enter', 'files');
 ```
 
-通过函数解绑事件。
+只解绑某个回调时，请传入绑定时使用的同一个函数引用。即使代码完全相同，重新创建的箭头函数也无法匹配原来的回调。
 
 ```js
-function example() {
-  hotkeys('a', example);
-  hotkeys.unbind('a', example);
+const onPress = (event, handler) => console.log(handler.key);
+hotkeys('a', onPress);
+hotkeys.unbind('a', onPress);
 
-  hotkeys('a', 'issues', example);
-  hotkeys.unbind('a', 'issues', example);
-}
+hotkeys('a', 'issues', onPress);
+hotkeys.unbind('a', 'issues', onPress);
 ```
 
 解绑所有。
