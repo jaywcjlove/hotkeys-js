@@ -287,6 +287,13 @@
   }
   function clearModifier(event) {
     let key = eventKeyCode(event);
+    const isOtherSideHeld = Array.from(_physicalKeyCodes).some(
+      ([physicalCode, keyCode]) => physicalCode !== event.code && keyCode === key
+    );
+    if (event.code && isOtherSideHeld && key in _mods && event[modifierMap[key]]) {
+      _physicalKeyCodes.delete(event.code);
+      return;
+    }
     if (event.key && event.key.toLowerCase() === "capslock") {
       key = code(event.key);
     }

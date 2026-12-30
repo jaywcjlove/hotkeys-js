@@ -2569,6 +2569,43 @@ describe('\n   Hotkeys.js Test Case\n', () => {
     expect(result.replacedWithPrevious).toBe(true);
   });
 
+  test.each([
+    ['Shift', 'shift', 16, 'shiftKey'],
+    ['Meta', 'command', 91, 'metaKey'],
+  ])('%s stays pressed until both of its keys are released', async (key, name, keyCode, flag) => {
+    const result = await page.evaluate((key, name, keyCode, flag) => {
+      const press = (type, key, code, keyCode, init) => {
+        document.body.dispatchEvent(new KeyboardEvent(type, {
+          key, code, keyCode, bubbles: true, ...init,
+        }));
+      };
+      const state = () => [window.hotkeys[name], window.hotkeys.isPressed(name), window.hotkeys.getPressedKeyCodes()];
+      window.hotkeys('a', () => {});
+
+      press('keydown', key, `${key}Left`, keyCode, { [flag]: true });
+      press('keydown', key, `${key}Right`, keyCode, { [flag]: true });
+      press('keyup', key, `${key}Right`, keyCode, { [flag]: true });
+      const oneReleased = state();
+      press('keyup', key, `${key}Left`, keyCode);
+      const bothReleased = state();
+
+      // The keyup of the left key got lost.
+      press('keydown', key, `${key}Left`, keyCode, { [flag]: true });
+      press('keydown', key, `${key}Right`, keyCode, { [flag]: true });
+      press('keyup', key, `${key}Right`, keyCode);
+      const oneLost = state();
+
+      window.hotkeys.unbind('a');
+      return { oneReleased, bothReleased, oneLost };
+    }, key, name, keyCode, flag);
+
+    expect(result).toEqual({
+      oneReleased: [true, true, [keyCode]],
+      bothReleased: [false, false, []],
+      oneLost: [false, false, []],
+    });
+  });
+
   test('unbind() removes every shortcut and a later binding still works', async () => {
     const result = await page.evaluate(() => {
       window.hotkeys.setScope('all');

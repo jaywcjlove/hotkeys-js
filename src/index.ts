@@ -188,6 +188,15 @@ function eventKeyCode(event: KeyboardEvent): number {
 function clearModifier(event: KeyboardEvent): void {
   let key = eventKeyCode(event);
 
+  // The left and the right key of a modifier share one code, so it stays pressed until both are released.
+  const isOtherSideHeld = Array.from(_physicalKeyCodes).some(
+    ([physicalCode, keyCode]) => physicalCode !== event.code && keyCode === key
+  );
+  if (event.code && isOtherSideHeld && key in _mods && (event as any)[(modifierMap as any)[key]]) {
+    _physicalKeyCodes.delete(event.code);
+    return;
+  }
+
   if (event.key && event.key.toLowerCase() === 'capslock') {
     // Ensure that when capturing keystrokes in modern browsers,
     // uppercase and lowercase letters (such as R and r) return the same key value.
