@@ -287,6 +287,13 @@
   }
   function clearModifier(event) {
     let key = eventKeyCode(event);
+    const isOtherSideHeld = Array.from(_physicalKeyCodes).some(
+      ([physicalCode, keyCode]) => physicalCode !== event.code && keyCode === key
+    );
+    if (event.code && isOtherSideHeld && key in _mods && event[modifierMap[key]]) {
+      _physicalKeyCodes.delete(event.code);
+      return;
+    }
     if (event.key && event.key.toLowerCase() === "capslock") {
       key = code(event.key);
     }
@@ -645,20 +652,21 @@
       for (const k in _modifier) hotkeys2[k] = previousModifiers[k];
     }
   }
-  function removeElementListeners(element) {
-    const listeners = elementEventMap.get(element) || [];
-    listeners.forEach(({ keydownListener, keyupListenr, capture }) => {
-      removeEvent(element, "keyup", keyupListenr, capture);
-      removeEvent(element, "keydown", keydownListener, capture);
+  function removeElementListeners(element, usedCaptures = []) {
+    const remaining = (elementEventMap.get(element) || []).filter((item) => {
+      if (usedCaptures.includes(item.capture)) return true;
+      removeEvent(element, "keyup", item.keyupListenr, item.capture);
+      removeEvent(element, "keydown", item.keydownListener, item.capture);
+      return false;
     });
-    elementEventMap.delete(element);
+    if (remaining.length > 0) elementEventMap.set(element, remaining);
+    else elementEventMap.delete(element);
   }
   function removeKeyEvent(element) {
     const values = Object.values(_handlers).flat();
-    const findindex = values.findIndex(({ element: el }) => el === element);
     if (values.length <= 0 || elementEventMap.size <= 0) {
       resetPressedKeys();
-      Array.from(elementEventMap.keys()).forEach(removeElementListeners);
+      Array.from(elementEventMap.keys()).forEach((el) => removeElementListeners(el));
       Object.keys(_handlers).forEach((key) => delete _handlers[key]);
       if (winListendFocus) {
         const { listener, capture } = winListendFocus;
@@ -681,7 +689,10 @@
       }
       return;
     }
-    if (findindex < 0 && element) removeElementListeners(element);
+    if (element) {
+      const usedCaptures = values.filter((item) => item.element === element).map((item) => item.capture);
+      removeElementListeners(element, usedCaptures);
+    }
   }
   const _api = {
     getPressedKeyString,
