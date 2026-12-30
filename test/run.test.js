@@ -2569,6 +2569,30 @@ describe('\n   Hotkeys.js Test Case\n', () => {
     expect(result.replacedWithPrevious).toBe(true);
   });
 
+  test('trigger accepts another way to write the same shortcut', async () => {
+    const result = await page.evaluate(() => {
+      const calls = [];
+      const log = (event, handler) => calls.push(handler.shortcut);
+      const shortcuts = 'Ctrl+A, command+s, ctrl+shift+d, return, c, f1';
+      window.hotkeys(shortcuts, log);
+      window.hotkeys('alt-x', { splitKey: '-' }, log);
+
+      ['ctrl+a', 'cmd+s', '⌘+S', 'shift+ctrl+d', 'enter', 'F1', 'option-x'].forEach((shortcut) => {
+        window.hotkeys.trigger(shortcut);
+      });
+      // Other shortcuts that share a key or a first letter
+      ['a', 'shift+a', 'ctrl+d', 'ctrl', 'command', 'copy', 'f', 'x'].forEach((shortcut) => {
+        window.hotkeys.trigger(shortcut);
+      });
+
+      window.hotkeys.unbind(shortcuts);
+      window.hotkeys.unbind({ key: 'alt-x', splitKey: '-' });
+      return calls;
+    });
+
+    expect(result).toEqual(['Ctrl+A', 'command+s', 'command+s', 'ctrl+shift+d', 'return', 'f1', 'alt-x']);
+  });
+
   test('unbind() removes every shortcut and a later binding still works', async () => {
     const result = await page.evaluate(() => {
       window.hotkeys.setScope('all');

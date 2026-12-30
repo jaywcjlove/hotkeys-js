@@ -628,6 +628,17 @@ const hotkeys = function hotkeys(
   }
 } as HotkeysInterface;
 
+/** Whether both shortcuts are the same keys, `cmd+s` is the same as `Command+S` */
+function isSameShortcut(a: string, b: string, splitKey: string): boolean {
+  if (a === b) return true;
+  // A name that is not a key must not be compared by its first letter
+  const toKeys = (shortcut: string) =>
+    shortcut.toLowerCase().split(splitKey).map((name) => _keyMap[name] || _modifier[name] || name);
+  const keysA = toKeys(a);
+  const keysB = toKeys(b);
+  return keysA.pop() === keysB.pop() && keysA.sort().join() === keysB.sort().join();
+}
+
 function trigger(shortcut: string, scope: string = 'all'): void {
   const previousKeys = _downKeys;
   const previousMods: Record<number, boolean> = {};
@@ -642,7 +653,7 @@ function trigger(shortcut: string, scope: string = 'all'): void {
     shortcut = shortcut.replace(/\s/g, '');
   }
   const binding = handlers.find(
-    (item) => item.scope === scope && item.shortcut === shortcut
+    (item) => item.scope === scope && isSameShortcut(item.shortcut, shortcut, item.splitKey)
   ) || handlers.find((item) => item.scope === scope && item.shortcut === '*');
   const keys = shortcut.split(binding ? binding.splitKey : '+');
   const keyName = keys[keys.length - 1];
@@ -661,7 +672,9 @@ function trigger(shortcut: string, scope: string = 'all'): void {
     Object.keys(_handlers).forEach((key) => {
       // A handler called before may have unbound this key
       const dataList = (_handlers[key] || []).filter(
-        (item) => item.scope === scope && (item.shortcut === shortcut || item.shortcut === '*')
+        (item) =>
+          item.scope === scope &&
+          (item.shortcut === '*' || isSameShortcut(item.shortcut, shortcut, item.splitKey))
       );
       dataList.forEach((data) => {
         if (data && typeof data.method === 'function') {

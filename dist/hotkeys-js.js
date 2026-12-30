@@ -563,6 +563,13 @@ const hotkeys = function hotkeys2(key, option, method) {
     }
   }
 };
+function isSameShortcut(a, b, splitKey) {
+  if (a === b) return true;
+  const toKeys = (shortcut) => shortcut.toLowerCase().split(splitKey).map((name) => _keyMap[name] || _modifier[name] || name);
+  const keysA = toKeys(a);
+  const keysB = toKeys(b);
+  return keysA.pop() === keysB.pop() && keysA.sort().join() === keysB.sort().join();
+}
 function trigger(shortcut, scope = "all") {
   const previousKeys = _downKeys;
   const previousMods = {};
@@ -574,7 +581,7 @@ function trigger(shortcut, scope = "all") {
     shortcut = shortcut.replace(/\s/g, "");
   }
   const binding = handlers.find(
-    (item) => item.scope === scope && item.shortcut === shortcut
+    (item) => item.scope === scope && isSameShortcut(item.shortcut, shortcut, item.splitKey)
   ) || handlers.find((item) => item.scope === scope && item.shortcut === "*");
   const keys = shortcut.split(binding ? binding.splitKey : "+");
   const keyName = keys[keys.length - 1];
@@ -586,7 +593,7 @@ function trigger(shortcut, scope = "all") {
     for (const k in _modifier) hotkeys[k] = _mods[_modifier[k]];
     Object.keys(_handlers).forEach((key) => {
       const dataList = (_handlers[key] || []).filter(
-        (item) => item.scope === scope && (item.shortcut === shortcut || item.shortcut === "*")
+        (item) => item.scope === scope && (item.shortcut === "*" || isSameShortcut(item.shortcut, shortcut, item.splitKey))
       );
       dataList.forEach((data) => {
         if (data && typeof data.method === "function") {
