@@ -1,5 +1,5 @@
 /*!
- * hotkeys-js v4.2.0
+ * hotkeys-js v4.2.1
  * A simple micro-library for defining and dispatching keyboard shortcuts. It has no dependencies.
  * 
  * @author kenny wong <wowohoo@qq.com>
