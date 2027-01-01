@@ -100,13 +100,15 @@ const getPressedKeyString: GetPressedKeyString = () => {
 const getAllKeyCodes: GetAllKeyCodes = () => {
   const result: KeyCodeInfo[] = [];
   Object.keys(_handlers).forEach((k) => {
-    _handlers[k].forEach(({ key, scope, mods, shortcut, splitKey }) => {
-      result.push({
+    _handlers[k].forEach(({ key, scope, mods, shortcut, splitKey, label }) => {
+      const info: KeyCodeInfo = {
         scope,
         shortcut,
         mods,
         keys: key.split(splitKey).map((v) => code(v)),
-      });
+      };
+      if (label !== undefined) info.label = label;
+      result.push(info);
     });
   });
   return result;
@@ -555,6 +557,8 @@ const hotkeys = function hotkeys(
   let capture = false;
   /** Allow only a single callback */
   let single = false;
+  /** Description shown by getAllKeyCodes(); omitted when not set */
+  let label: string | undefined;
 
   // Determine if the second argument is a function (no options provided)
   if (method === undefined && typeof option === 'function') {
@@ -571,6 +575,7 @@ const hotkeys = function hotkeys(
     if (opts.capture !== undefined) capture = opts.capture;
     if (typeof opts.splitKey === 'string') splitKey = opts.splitKey;
     if (opts.single === true) single = true;
+    if (typeof opts.label === 'string') label = opts.label;
   }
 
   if (typeof option === 'string') scope = option;
@@ -596,7 +601,7 @@ const hotkeys = function hotkeys(
     // Initialize handler array if this key has no handlers yet
     if (!(finalKey in _handlers)) _handlers[finalKey] = [];
 
-    _handlers[finalKey].push({
+    const record: HotkeysEvent = {
       keyup,
       keydown,
       scope,
@@ -607,7 +612,9 @@ const hotkeys = function hotkeys(
       splitKey,
       element,
       capture,
-    });
+    };
+    if (label !== undefined) record.label = label;
+    _handlers[finalKey].push(record);
   }
   // Register hotkey event listeners on the global document
   if (typeof element !== 'undefined' && typeof window !== 'undefined') {

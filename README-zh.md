@@ -252,6 +252,7 @@ hotkeys('*','wcj', function(event){
 - `splitKey<String>`：组合键的分隔符（默认为 `+`）
 - `capture<Boolean>`：是否在捕获阶段触发监听器（在事件冒泡之前）
 - `single<Boolean>`：只允许一个回调函数（自动解绑之前的）
+- `label<String>`：快捷键的说明，由 `getAllKeyCodes()` 返回
 
 ```js
 hotkeys('o, enter', {
@@ -466,6 +467,12 @@ hotkeys('command+ctrl+shift+a,f', function() {
   //    },
   //   { scope: 'all', shortcut: 'f', mods: [], keys: [70] }
   // ]
+})
+
+// 只有设置了 `label` 时才会包含它
+hotkeys('ctrl+s', { label: '保存' }, function() {
+  console.log(hotkeys.getAllKeyCodes());
+  // [{ scope: 'all', shortcut: 'ctrl+s', mods: [17], keys: [17, 83], label: '保存' }]
 })
 ```
 

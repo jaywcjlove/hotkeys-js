@@ -493,6 +493,28 @@ describe('\n   Hotkeys.js Test Case\n', () => {
     ]);
   });
 
+  test('option.label is listed by getAllKeyCodes and passed to the handler', async () => {
+    const result = await page.evaluate(() => {
+      const scope = 'shortcut-label';
+      const seen = [];
+      window.hotkeys('ctrl+s, command+s', { scope, label: 'Save' }, (event, handler) => {
+        seen.push(handler.label);
+      });
+      window.hotkeys('esc', { scope }, () => {});
+      const codes = window.hotkeys.getAllKeyCodes().filter((item) => item.scope === scope);
+      window.hotkeys.trigger('ctrl+s', scope);
+      window.hotkeys.deleteScope(scope);
+      return { codes, seen };
+    });
+
+    expect(result.codes).toEqual([
+      { scope: 'shortcut-label', shortcut: 'ctrl+s', mods: [17], keys: [17, 83], label: 'Save' },
+      { scope: 'shortcut-label', shortcut: 'command+s', mods: [91], keys: [91, 83], label: 'Save' },
+      { scope: 'shortcut-label', shortcut: 'esc', mods: [], keys: [27] },
+    ]);
+    expect(result.seen).toEqual(['Save']);
+  });
+
   test('splitKey can contain a blank', async () => {
     const result = await page.evaluate(() => {
       const calls = [];

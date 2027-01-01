@@ -252,6 +252,7 @@ hotkeys('*','wcj', function(event){
 - `splitKey<String>`: Delimiter for key combinations (default is `+`)
 - `capture<Boolean>`: Whether to trigger the listener during the capture phase (before the event bubbles down)
 - `single<Boolean>`: Allows only one callback function (automatically unbinds previous one)
+- `label<String>`: A description of what the shortcut does, returned by `getAllKeyCodes()`
 
 ```js
 hotkeys('o, enter', {
@@ -466,6 +467,12 @@ hotkeys('command+ctrl+shift+a,f', function() {
   //    },
   //   { scope: 'all', shortcut: 'f', mods: [], keys: [70] }
   // ]
+})
+
+// `label` is included only when it was set
+hotkeys('ctrl+s', { label: 'Save' }, function() {
+  console.log(hotkeys.getAllKeyCodes());
+  // [{ scope: 'all', shortcut: 'ctrl+s', mods: [17], keys: [17, 83], label: 'Save' }]
 })
 ```
 
