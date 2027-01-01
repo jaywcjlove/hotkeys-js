@@ -193,10 +193,17 @@ let winListendFullscreen = null;
 let winListendPrint = null;
 let winListendKeyup = null;
 let _scope = "all";
+let _paused = false;
 const elementEventMap = /* @__PURE__ */ new Map();
 const code = (x) => _keyMap[x.toLowerCase()] || _modifier[x.toLowerCase()] || x.toUpperCase().charCodeAt(0);
 const getKey = (x) => Object.keys(_keyMap).find((k) => _keyMap[k] === x);
 const getModifier = (x) => Object.keys(_modifier).find((k) => _modifier[k] === x);
+const pause = () => {
+  _paused = true;
+};
+const resume = () => {
+  _paused = false;
+};
 const setScope = (scope) => {
   _scope = scope || "all";
 };
@@ -456,6 +463,7 @@ function dispatch(event, element, capture) {
   }
   if (event.type === "keyup") clearModifier(event);
   const scope = getScope();
+  if (_paused) return;
   if (asterisk) {
     for (let i = 0; i < asterisk.length; i++) {
       if (event.type === "keydown" && asterisk[i].keydown || event.type === "keyup" && asterisk[i].keyup) {
@@ -695,6 +703,8 @@ const _api = {
   getPressedKeyString,
   setScope,
   getScope,
+  pause,
+  resume,
   deleteScope,
   getPressedKeyCodes,
   getAllKeyCodes,

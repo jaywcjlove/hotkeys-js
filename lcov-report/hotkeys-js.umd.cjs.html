@@ -23,30 +23,30 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">90.87% </span>
+                <span class="strong">90.99% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>1115/1227</span>
+                <span class='fraction'>1132/1244</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">3.52% </span>
+                <span class="strong">3.5% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>15/426</span>
+                <span class='fraction'>15/428</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">72.02% </span>
+                <span class="strong">71.42% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>103/143</span>
+                <span class='fraction'>105/147</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>738/738</span>
+                <span class='fraction'>748/748</span>
             </div>
         
             
@@ -802,7 +802,17 @@
 <a name='L737'></a><a href='#L737'>737</a>
 <a name='L738'></a><a href='#L738'>738</a>
 <a name='L739'></a><a href='#L739'>739</a>
-<a name='L740'></a><a href='#L740'>740</a></td><td class="line-coverage quiet"><span class="cline-any cline-yes">2x</span>
+<a name='L740'></a><a href='#L740'>740</a>
+<a name='L741'></a><a href='#L741'>741</a>
+<a name='L742'></a><a href='#L742'>742</a>
+<a name='L743'></a><a href='#L743'>743</a>
+<a name='L744'></a><a href='#L744'>744</a>
+<a name='L745'></a><a href='#L745'>745</a>
+<a name='L746'></a><a href='#L746'>746</a>
+<a name='L747'></a><a href='#L747'>747</a>
+<a name='L748'></a><a href='#L748'>748</a>
+<a name='L749'></a><a href='#L749'>749</a>
+<a name='L750'></a><a href='#L750'>750</a></td><td class="line-coverage quiet"><span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">2x</span>
@@ -992,6 +1002,13 @@
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">20x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">2x</span>
@@ -1265,6 +1282,7 @@
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
@@ -1497,6 +1515,8 @@
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">2x</span>
@@ -1515,10 +1535,10 @@
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">2x</span>
-<span class="cline-any cline-yes">14x</span>
-<span class="cline-any cline-yes">13x</span>
-<span class="cline-any cline-yes">14x</span>
-<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">16x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">16x</span>
+<span class="cline-any cline-yes">16x</span>
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">2x</span>
@@ -1740,10 +1760,17 @@
   let winListendPrint = null;
   let winListendKeyup = null;
   let _scope = "all";
+  let _paused = false;
   const elementEventMap = /* @__PURE__ */ new Map();
   const code = (x) =&gt; _keyMap[x.toLowerCase()] || _modifier[x.toLowerCase()] || x.toUpperCase().charCodeAt(0);
   const getKey = (x) =&gt; Object.keys(_keyMap).find((k) =&gt; _keyMap[k] === x);
   const getModifier = (x) =&gt; Object.keys(_modifier).find((k) =&gt; _modifier[k] === x);
+  const pause = <span class="fstat-no" title="function not covered" >()</span> =&gt; {
+    _paused = true;
+  };
+  const resume = <span class="fstat-no" title="function not covered" >()</span> =&gt; {
+    _paused = false;
+  };
   const setScope = <span class="fstat-no" title="function not covered" >(s</span>cope) =&gt; {
     _scope = scope || "all";
   };
@@ -2003,6 +2030,7 @@
     }
     if (event.type === "keyup") clearModifier(event);
     const scope = getScope();
+    if (_paused) return;
 <span class="cstat-no" title="statement not covered" >    if (asterisk) {</span>
 <span class="cstat-no" title="statement not covered" >      for (let i = 0; i &lt; asterisk.length; i++) {</span>
 <span class="cstat-no" title="statement not covered" >        if (event.type === "keydown" &amp;&amp; asterisk[i].keydown || event.type === "keyup" &amp;&amp; asterisk[i].keyup) {</span>
@@ -2242,6 +2270,8 @@
     getPressedKeyString,
     setScope,
     getScope,
+    pause,
+    resume,
     deleteScope,
     getPressedKeyCodes,
     getAllKeyCodes,
@@ -2287,7 +2317,7 @@
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2027-01-01T01:49:12.345Z
+                at 2027-01-01T06:40:21.761Z
             </div>
         <script src="prettify.js"></script>
         <script>
