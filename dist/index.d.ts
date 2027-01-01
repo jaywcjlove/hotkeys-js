@@ -124,6 +124,7 @@ declare interface HotkeysAPI {
     trigger: Trigger;
     /**
      * Unbinds a shortcut key event.
+     * To remove a specific handler, pass the same function reference used to bind it.
      *
      * ```js
      * hotkeys.unbind('ctrl+o');
