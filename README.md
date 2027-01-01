@@ -378,16 +378,15 @@ hotkeys.unbind('o, enter', 'issues');
 hotkeys.unbind('o, enter', 'files');
 ```
 
-Unbind events through functions.
+To remove a single handler, pass the same function reference you registered. A new arrow function creates a different handler, even if the code looks identical.
 
 ```js
-function example() {
-  hotkeys('a', example);
-  hotkeys.unbind('a', example);
+const onPress = (event, handler) => console.log(handler.key);
+hotkeys('a', onPress);
+hotkeys.unbind('a', onPress);
 
-  hotkeys('a', 'issues', example);
-  hotkeys.unbind('a', 'issues', example);
-}
+hotkeys('a', 'issues', onPress);
+hotkeys.unbind('a', 'issues', onPress);
 ```
 
 To unbind everything.

@@ -2470,6 +2470,8 @@ describe('\n   Hotkeys.js Test Case\n', () => {
       const drop = () => calls.push('drop');
       window.hotkeys('u', keep);
       window.hotkeys('u', drop);
+      // Identical code creates a different function and must leave keep bound.
+      window.hotkeys.unbind('u', () => calls.push('keep'));
       window.hotkeys.unbind('u', drop);
       document.body.dispatchEvent(new KeyboardEvent('keydown', {
         key: 'u', code: 'KeyU', keyCode: 85, which: 85, bubbles: true,
