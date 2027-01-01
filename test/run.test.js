@@ -584,6 +584,44 @@ describe('\n   Hotkeys.js Test Case\n', () => {
     expect(result).toEqual(['+', 'ctrl-+', 'shift-+', '+', 'ctrl-+', '1']);
   });
 
+  test('option+digit works on macOS layouts that type brackets with it', async () => {
+    const result = await page.evaluate(() => {
+      const calls = [];
+      const scope = 'alt-digit';
+      const previousScope = window.hotkeys.getScope();
+      window.hotkeys('alt+5,command+alt+5,alt+[,[', scope, (event, handler) => {
+        calls.push(handler.key);
+      });
+      window.hotkeys.setScope(scope);
+
+      const press = (init) => {
+        ['keydown', 'keyup'].forEach((type) => {
+          document.body.dispatchEvent(new KeyboardEvent(type, { bubbles: true, ...init }));
+        });
+      };
+      // German layout: Option+5 types `[`.
+      press({ key: '[', code: 'Digit5', keyCode: 53, altKey: true });
+      press({ key: '[', code: 'Digit5', keyCode: 53, altKey: true, metaKey: true });
+      // Safari reports the key code of the bracket.
+      press({ key: '[', code: 'Digit5', keyCode: 219, altKey: true });
+      // US layout: `[` has its own key.
+      press({ key: '[', code: 'BracketLeft', keyCode: 219, altKey: true });
+      press({ key: '[', code: 'BracketLeft', keyCode: 219 });
+      // Programmer Dvorak: `[` is on a digit key without a modifier.
+      press({ key: '[', code: 'Digit2', keyCode: 55 });
+      const pressed = window.hotkeys.getPressedKeyCodes();
+
+      window.hotkeys.setScope(previousScope);
+      window.hotkeys.deleteScope(scope);
+      return { calls, pressed };
+    });
+
+    expect(result).toEqual({
+      calls: ['alt+5', 'command+alt+5', 'alt+5', 'alt+[', '[', '['],
+      pressed: [],
+    });
+  });
+
   test('shift+? works on every layout', async () => {
     const result = await page.evaluate(() => {
       const calls = [];

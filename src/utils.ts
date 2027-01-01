@@ -102,6 +102,11 @@ function getLayoutIndependentKeyCode(
 
   if (event.key) {
     const eventKey = event.key.toLowerCase();
+    // On macOS, Option types brackets on the digit keys of many layouts: German Option+5 is `[`.
+    // Use `event.code`, because Safari reports the key code of the bracket.
+    if (event.altKey && !event.ctrlKey && /^[[\]{}\\`]$/.test(eventKey) && /^Digit\d$/.test(event.code)) {
+      return event.code.charCodeAt(5); // "Digit5"[5] = "5" -> 53
+    }
     // Czech and Swiss layouts type `+` on the `1` key, which stays `1`.
     const isDigitKey = eventKey === '+' && key >= 48 && key <= 57;
     if (eventKey in keyMap && !isDigitKey) {
