@@ -224,13 +224,15 @@
   const getAllKeyCodes = () => {
     const result = [];
     Object.keys(_handlers).forEach((k) => {
-      _handlers[k].forEach(({ key, scope, mods, shortcut, splitKey }) => {
-        result.push({
+      _handlers[k].forEach(({ key, scope, mods, shortcut, splitKey, label }) => {
+        const info = {
           scope,
           shortcut,
           mods,
           keys: key.split(splitKey).map((v) => code(v))
-        });
+        };
+        if (label !== void 0) info.label = label;
+        result.push(info);
       });
     });
     return result;
@@ -506,6 +508,7 @@
     let splitKey = "+";
     let capture = false;
     let single = false;
+    let label;
     if (method === void 0 && typeof option === "function") {
       method = option;
     }
@@ -518,6 +521,7 @@
       if (opts.capture !== void 0) capture = opts.capture;
       if (typeof opts.splitKey === "string") splitKey = opts.splitKey;
       if (opts.single === true) single = true;
+      if (typeof opts.label === "string") label = opts.label;
     }
     if (typeof option === "string") scope = option;
     const keys = getKeys(key, splitKey);
@@ -529,7 +533,7 @@
       let finalKey = currentKey[currentKey.length - 1];
       finalKey = finalKey === "*" ? "*" : code(finalKey);
       if (!(finalKey in _handlers)) _handlers[finalKey] = [];
-      _handlers[finalKey].push({
+      const record = {
         keyup,
         keydown,
         scope,
@@ -540,7 +544,9 @@
         splitKey,
         element,
         capture
-      });
+      };
+      if (label !== void 0) record.label = label;
+      _handlers[finalKey].push(record);
     }
     if (typeof element !== "undefined" && typeof window !== "undefined") {
       const listeners = elementEventMap.get(element) || [];

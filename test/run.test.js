@@ -507,11 +507,12 @@ describe('\n   Hotkeys.js Test Case\n', () => {
       return { codes, seen };
     });
 
-    expect(result.codes).toEqual([
+    expect(result.codes).toHaveLength(3);
+    expect(result.codes).toEqual(expect.arrayContaining([
       { scope: 'shortcut-label', shortcut: 'ctrl+s', mods: [17], keys: [17, 83], label: 'Save' },
       { scope: 'shortcut-label', shortcut: 'command+s', mods: [91], keys: [91, 83], label: 'Save' },
       { scope: 'shortcut-label', shortcut: 'esc', mods: [], keys: [27] },
-    ]);
+    ]));
     expect(result.seen).toEqual(['Save']);
   });
 
