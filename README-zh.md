@@ -342,6 +342,19 @@ hotkeys('o, enter', 'files', function() {
 hotkeys.setScope('issues'); // 默认作用域是 'all'
 ```
 
+### pause 与 resume
+
+`hotkeys.pause()` 停止监听所有已注册的热键，但不会解除绑定。`hotkeys.resume()` 重新开始监听。未处于暂停状态时调用 `resume()` 不会做任何事。
+
+```js
+hotkeys('ctrl+s', function() {
+  console.log('save');
+});
+
+hotkeys.pause();  // ctrl+s 不会触发
+hotkeys.resume(); // ctrl+s 恢复生效
+```
+
 ### getScope
 
 使用 `hotkeys.getScope` 方法来获取作用域。

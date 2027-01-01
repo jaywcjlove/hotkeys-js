@@ -40,6 +40,11 @@ let winListendPrint: EventListener | null = null;
 let winListendKeyup: EventListener | null = null;
 /** Default hotkey scope */
 let _scope: string = 'all';
+/**
+ * When true, registered handlers are not called. Bindings stay in place and
+ * pressed keys are still tracked, so resume continues from the keys held now.
+ */
+let _paused = false;
 /** Map to record elements with bound events, at most one entry per capture value */
 const elementEventMap = new Map<
   HTMLElement | Document,
@@ -60,6 +65,18 @@ const getKey = (x: number): string | undefined =>
   Object.keys(_keyMap).find((k) => _keyMap[k] === x);
 const getModifier = (x: number): string | undefined =>
   Object.keys(_modifier).find((k) => _modifier[k] === x);
+
+/** Stop calling every registered hotkey handler until resume(). */
+const pause = () => {
+  _paused = true;
+};
+/**
+ * Call registered hotkey handlers again. Does nothing when not paused, so a
+ * resume without a pause leaves listening as it was.
+ */
+const resume = () => {
+  _paused = false;
+};
 
 /** Set or get the current scope (defaults to 'all') */
 const setScope: SetScope = (scope) => {
@@ -478,6 +495,9 @@ function dispatch(
 
   // Get the current scope (defaults to 'all')
   const scope = getScope();
+  // pause() keeps the bindings and the pressed-key bookkeeping above, and
+  // only stops the handlers from running until resume().
+  if (_paused) return;
   // Handle any hotkeys registered as '*'
   if (asterisk) {
     for (let i = 0; i < asterisk.length; i++) {
@@ -791,6 +811,8 @@ const _api: Omit<HotkeysAPI, 'noConflict'> = {
   getPressedKeyString,
   setScope,
   getScope,
+  pause,
+  resume,
   deleteScope,
   getPressedKeyCodes,
   getAllKeyCodes,
