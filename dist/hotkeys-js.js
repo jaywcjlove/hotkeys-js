@@ -600,9 +600,10 @@ function trigger(shortcut, scope = "all") {
   if (!handlers.some((item) => item.shortcut === shortcut)) {
     shortcut = shortcut.replace(/\s/g, "");
   }
+  const inScope = (item) => item.scope === scope || item.scope === "all";
   const binding = handlers.find(
-    (item) => item.scope === scope && isSameShortcut(item.shortcut, shortcut, item.splitKey)
-  ) || handlers.find((item) => item.scope === scope && item.shortcut === "*");
+    (item) => inScope(item) && isSameShortcut(item.shortcut, shortcut, item.splitKey)
+  ) || handlers.find((item) => inScope(item) && item.shortcut === "*");
   const keys = shortcut.split(binding ? binding.splitKey : "+");
   const keyName = keys[keys.length - 1];
   const keyCode = code(keyName);
@@ -613,7 +614,7 @@ function trigger(shortcut, scope = "all") {
     for (const k in _modifier) hotkeys[k] = _mods[_modifier[k]];
     Object.keys(_handlers).forEach((key) => {
       const dataList = (_handlers[key] || []).filter(
-        (item) => item.scope === scope && (item.shortcut === "*" || isSameShortcut(item.shortcut, shortcut, item.splitKey))
+        (item) => inScope(item) && (item.shortcut === "*" || isSameShortcut(item.shortcut, shortcut, item.splitKey))
       );
       dataList.forEach((data) => {
         if (data && typeof data.method === "function") {
