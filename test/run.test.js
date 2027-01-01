@@ -1919,6 +1919,23 @@ describe('\n   Hotkeys.js Test Case\n', () => {
     expect(result.wildcardCount).toBe(2);
   });
 
+  test('Hotkey trigger in a scope also fires all-scope handlers', async () => {
+    const result = await page.evaluate(() => {
+      const calls = [];
+      window.hotkeys('ctrl+o', () => calls.push('all'));
+      window.hotkeys('ctrl+o', { scope: 'trigger-scope-a' }, () => calls.push('a'));
+      window.hotkeys('ctrl+o', { scope: 'trigger-scope-b' }, () => calls.push('b'));
+      window.hotkeys('*', () => calls.push('wildcard'));
+      window.hotkeys.trigger('ctrl+o', 'trigger-scope-a');
+      window.hotkeys.unbind('ctrl+o');
+      window.hotkeys.deleteScope('trigger-scope-a');
+      window.hotkeys.deleteScope('trigger-scope-b');
+      window.hotkeys.unbind('*');
+      return calls;
+    });
+    expect(result).toEqual(['all', 'a', 'wildcard']);
+  });
+
   test('capture mode keeps held modifiers when focus moves within the page', async () => {
     const isolatedPage = await browser.newPage();
     try {

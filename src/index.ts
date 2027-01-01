@@ -688,9 +688,11 @@ function trigger(shortcut: string, scope: string = 'all'): void {
   if (!handlers.some((item) => item.shortcut === shortcut)) {
     shortcut = shortcut.replace(/\s/g, '');
   }
+  // Like a real keypress in `scope`, handlers bound to 'all' fire too.
+  const inScope = (item: HotkeysEvent) => item.scope === scope || item.scope === 'all';
   const binding = handlers.find(
-    (item) => item.scope === scope && isSameShortcut(item.shortcut, shortcut, item.splitKey)
-  ) || handlers.find((item) => item.scope === scope && item.shortcut === '*');
+    (item) => inScope(item) && isSameShortcut(item.shortcut, shortcut, item.splitKey)
+  ) || handlers.find((item) => inScope(item) && item.shortcut === '*');
   const keys = shortcut.split(binding ? binding.splitKey : '+');
   const keyName = keys[keys.length - 1];
   const keyCode = code(keyName);
@@ -709,7 +711,7 @@ function trigger(shortcut: string, scope: string = 'all'): void {
       // A handler called before may have unbound this key
       const dataList = (_handlers[key] || []).filter(
         (item) =>
-          item.scope === scope &&
+          inScope(item) &&
           (item.shortcut === '*' || isSameShortcut(item.shortcut, shortcut, item.splitKey))
       );
       dataList.forEach((data) => {
