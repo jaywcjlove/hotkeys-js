@@ -420,7 +420,7 @@ function dispatch(
   for (const k in _modifier) {
     if (Object.prototype.hasOwnProperty.call(_modifier, k)) {
       const eventKey = (modifierMap as any)[_modifier[k]] as string;
-      (hotkeys as any)[k] = (event as any)[eventKey];
+      (hotkeys as any)[k] = Boolean((event as any)[eventKey]);
     }
   }
   if (key in _mods) {
@@ -783,6 +783,9 @@ function removeKeyEvent(element: HTMLElement | Document | null): void {
     removeElementListeners(element, usedCaptures);
   }
 }
+
+// Expose boolean modifier flags before the first keyboard event.
+resetPressedKeys();
 
 const _api: Omit<HotkeysAPI, 'noConflict'> = {
   getPressedKeyString,
