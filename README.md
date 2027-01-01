@@ -342,6 +342,19 @@ hotkeys('o, enter', 'files', function() {
 hotkeys.setScope('issues'); // default scope is 'all'
 ```
 
+### pause and resume
+
+`hotkeys.pause()` stops listening to every registered hotkey without unbinding it. `hotkeys.resume()` listens again. Calling `resume()` when nothing is paused does nothing.
+
+```js
+hotkeys('ctrl+s', function() {
+  console.log('save');
+});
+
+hotkeys.pause();  // ctrl+s does nothing
+hotkeys.resume(); // ctrl+s works again
+```
+
 ### getScope
 
 Use the `hotkeys.getScope` method to get scope.

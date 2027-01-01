@@ -32,6 +32,14 @@ export interface KeyHandler {
 
 export type SetScope = (scope: string) => void;
 
+/** Stop listening to every registered hotkey until resume() is called. */
+export type Pause = () => void;
+
+/**
+ * Listen to hotkeys again after pause(). Does nothing when not paused.
+ */
+export type Resume = () => void;
+
 export type GetScope = () => string;
 
 export type DeleteScope = (scope?: string, newScope?: string) => void;
@@ -92,6 +100,22 @@ export interface HotkeysAPI {
    * ```
    */
   setScope: SetScope;
+  /**
+   * Stop listening to every registered hotkey. Bindings stay registered.
+   *
+   * ```js
+   * hotkeys.pause();
+   * ```
+   */
+  pause: Pause;
+  /**
+   * Listen to hotkeys again after `pause()`. Does nothing when not paused.
+   *
+   * ```js
+   * hotkeys.resume();
+   * ```
+   */
+  resume: Resume;
   /**
    * Use the `hotkeys.getScope` method to get scope.
    *

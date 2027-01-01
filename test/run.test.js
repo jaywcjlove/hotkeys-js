@@ -69,6 +69,43 @@ beforeAll(async () => {
 }, 1000 * 120);
 
 describe('\n   Hotkeys.js Test Case\n', () => {
+  test('pause stops every hotkey and resume listens again', async () => {
+    const result = await page.evaluate(() => {
+      const calls = [];
+      const previousScope = window.hotkeys.getScope();
+      const onKey = () => calls.push('a');
+      window.hotkeys('a', 'pause-scope', onKey);
+      window.hotkeys.setScope('pause-scope');
+
+      const press = () => {
+        document.body.dispatchEvent(new KeyboardEvent('keydown', {
+          key: 'a', code: 'KeyA', keyCode: 65, which: 65, bubbles: true,
+        }));
+        document.body.dispatchEvent(new KeyboardEvent('keyup', {
+          key: 'a', code: 'KeyA', keyCode: 65, which: 65, bubbles: true,
+        }));
+      };
+
+      press();
+      window.hotkeys.pause();
+      press();
+      window.hotkeys.pause();
+      press();
+      window.hotkeys.resume();
+      press();
+      // A resume that was not preceded by a pause leaves listening alone.
+      window.hotkeys.resume();
+      press();
+
+      window.hotkeys.unbind('a', 'pause-scope', onKey);
+      window.hotkeys.deleteScope('pause-scope');
+      window.hotkeys.setScope(previousScope);
+      return calls;
+    });
+
+    expect(result).toEqual(['a', 'a', 'a']);
+  });
+
   test('global wildcard handlers remain active after switching scope', async () => {
     const result = await page.evaluate(() => {
       const calls = [];
