@@ -1,5 +1,5 @@
 /*!
- * hotkeys-js v4.1.10
+ * hotkeys-js v4.2.0
  * A simple micro-library for defining and dispatching keyboard shortcuts. It has no dependencies.
  * 
  * @author kenny wong <wowohoo@qq.com>
@@ -15,7 +15,6 @@ function addEvent(object, event, method, useCapture) {
   }
 }
 function removeEvent(object, event, method, useCapture) {
-  if (!object) return;
   if (object.removeEventListener) {
     object.removeEventListener(event, method, useCapture);
   } else if (object.detachEvent) {
@@ -208,7 +207,7 @@ const setScope = (scope) => {
   _scope = scope || "all";
 };
 const getScope = () => {
-  return _scope || "all";
+  return _scope;
 };
 const getPressedKeyCodes = () => {
   return _downKeys.slice(0);
