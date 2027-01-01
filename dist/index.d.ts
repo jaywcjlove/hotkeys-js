@@ -184,6 +184,8 @@ export declare interface HotkeysEvent {
     element: HTMLElement | Document;
     capture: boolean;
     keys?: number[];
+    /** Present only when the shortcut was registered with `option.label`. */
+    label?: string;
 }
 
 declare interface HotkeysInterface extends HotkeysAPI {
@@ -207,6 +209,8 @@ declare interface HotkeysOptions {
     capture?: boolean;
     splitKey?: string;
     single?: boolean;
+    /** A description of what the shortcut does, returned by `getAllKeyCodes()`. */
+    label?: string;
 }
 
 declare interface IsPressed {
@@ -221,6 +225,8 @@ declare interface KeyCodeInfo {
     shortcut: string;
     mods: number[];
     keys: number[];
+    /** Present only when the shortcut was registered with `option.label`. */
+    label?: string;
 }
 
 export declare interface KeyHandler {
