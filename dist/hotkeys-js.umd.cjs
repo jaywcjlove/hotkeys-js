@@ -2,7 +2,7 @@
   typeof exports === "object" && typeof module !== "undefined" ? module.exports = factory() : typeof define === "function" && define.amd ? define(factory) : (global = typeof globalThis !== "undefined" ? globalThis : global || self, global.hotkeys = factory());
 })(this, (function() {
   "use strict";/*!
- * hotkeys-js v4.1.8
+ * hotkeys-js v4.1.10
  * A simple micro-library for defining and dispatching keyboard shortcuts. It has no dependencies.
  * 
  * @author kenny wong <wowohoo@qq.com>
@@ -422,7 +422,7 @@
     for (const k in _modifier) {
       if (Object.prototype.hasOwnProperty.call(_modifier, k)) {
         const eventKey = modifierMap[_modifier[k]];
-        hotkeys2[k] = event[eventKey];
+        hotkeys2[k] = Boolean(event[eventKey]);
       }
     }
     if (key in _mods) {
@@ -694,6 +694,7 @@
       removeElementListeners(element, usedCaptures);
     }
   }
+  resetPressedKeys();
   const _api = {
     getPressedKeyString,
     setScope,
