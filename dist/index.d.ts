@@ -32,6 +32,22 @@ declare interface HotkeysAPI {
      */
     setScope: SetScope;
     /**
+     * Stop listening to every registered hotkey. Bindings stay registered.
+     *
+     * ```js
+     * hotkeys.pause();
+     * ```
+     */
+    pause: Pause;
+    /**
+     * Listen to hotkeys again after `pause()`. Does nothing when not paused.
+     *
+     * ```js
+     * hotkeys.resume();
+     * ```
+     */
+    resume: Resume;
+    /**
      * Use the `hotkeys.getScope` method to get scope.
      *
      * ```js
@@ -212,6 +228,14 @@ export declare interface KeyHandler {
 }
 
 declare type NoConflict = (deep?: boolean) => HotkeysInterface;
+
+/** Stop listening to every registered hotkey until resume() is called. */
+declare type Pause = () => void;
+
+/**
+ * Listen to hotkeys again after pause(). Does nothing when not paused.
+ */
+declare type Resume = () => void;
 
 declare type SetScope = (scope: string) => void;
 

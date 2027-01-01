@@ -1,10 +1,59 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 const puppeteer = require('puppeteer');
+const http = require('http');
 const path = require('path');
 const fs = require('fs');
 
 let browser;
 let page;
+let server;
+let serverOrigin;
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.cjs': 'text/javascript; charset=utf-8',
+  '.map': 'application/json; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+};
+
+function startStaticServer() {
+  const root = process.cwd();
+  return new Promise((resolve, reject) => {
+    const nextServer = http.createServer((req, res) => {
+      const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+      const filePath = path.normalize(path.join(root, pathname.replace(/^\/+/, '')));
+      if (!filePath.startsWith(root)) {
+        res.writeHead(403);
+        res.end();
+        return;
+      }
+      fs.readFile(filePath, (error, data) => {
+        if (error) {
+          res.writeHead(404);
+          res.end();
+          return;
+        }
+        res.writeHead(200, { 'Content-Type': MIME_TYPES[path.extname(filePath)] || 'application/octet-stream' });
+        res.end(data);
+      });
+    });
+    nextServer.listen(0, '127.0.0.1', () => {
+      const { port } = nextServer.address();
+      resolve({ server: nextServer, origin: `http://127.0.0.1:${port}` });
+    });
+    nextServer.on('error', reject);
+  });
+}
+
+function coverageFilePath(url) {
+  if (url.startsWith('file://')) return url.replace(/^file:\/\//, '');
+  try {
+    return path.join(process.cwd(), decodeURIComponent(new URL(url).pathname).replace(/^\/+/, ''));
+  } catch (error) {
+    return url;
+  }
+}
 
 function resolveChromeExecutablePath() {
   if (process.env.PUPPETEER_EXECUTABLE_PATH) {
@@ -61,11 +110,11 @@ beforeAll(async () => {
   });
 
   // Enable coverage collection
-  await page.coverage.startJSCoverage();
+  await page.coverage.startJSCoverage({ includeRawScriptCoverage: true });
 
-  // Load the test HTML file
-  const htmlPath = path.resolve(__dirname, './index.html');
-  await page.goto(`file://${htmlPath}`, { waitUntil: 'networkidle2' });
+  // Serve over HTTP so the last case can reload the UMD build as a module.
+  ({ server, origin: serverOrigin } = await startStaticServer());
+  await page.goto(`${serverOrigin}/test/index.html`, { waitUntil: 'networkidle2' });
 }, 1000 * 120);
 
 describe('\n   Hotkeys.js Test Case\n', () => {
@@ -2941,40 +2990,64 @@ describe('\n   Hotkeys.js Test Case\n', () => {
     expect(withoutGlobalThis.minus).toBe(189);
   });
 
+  test('UMD build falls back to self when the root object is missing', async () => {
+    await page.evaluate(() => {
+      window.__previousHotkeys = window.hotkeys;
+      window.__previousGlobalThis = globalThis;
+      delete window.module;
+      delete window.exports;
+      delete window.define;
+      // Module scripts run with `this` undefined, and without globalThis the
+      // wrapper assigns the library onto `self`.
+      globalThis = undefined;
+    });
+
+    try {
+      await page.evaluate(() => new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.type = 'module';
+        script.src = '../dist/hotkeys-js.umd.cjs';
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error('failed to load hotkeys-js.umd.cjs as a module'));
+        document.body.appendChild(script);
+      }));
+      const result = await page.evaluate(() => ({
+        type: typeof self.hotkeys,
+        assignedOnSelf: self.hotkeys === window.hotkeys,
+        minus: self.hotkeys.keyMap['-'],
+      }));
+      expect(result).toEqual({
+        type: 'function',
+        assignedOnSelf: true,
+        minus: 189,
+      });
+    } finally {
+      await page.evaluate(() => {
+        globalThis = window.__previousGlobalThis;
+        window.hotkeys = window.__previousHotkeys;
+        delete window.__previousHotkeys;
+        delete window.__previousGlobalThis;
+      });
+    }
+  });
+
   afterAll(async () => {
     if (!browser) {
+      if (server) {
+        await new Promise((resolve) => server.close(resolve));
+      }
       return;
     }
 
-    // Collect coverage data. Reloading one build produces several entries for
-    // the same URL; merge them so each file is measured once.
-    const jsCoverage = mergeCoverageEntries(page ? await page.coverage.stopJSCoverage() : []);
-    
-    // Convert to Istanbul/Jest compatible coverage format
-    global.__coverage__ = global.__coverage__ || {};
-    
-    for (const entry of jsCoverage) {
-      // Only process hotkeys related files
-      if (entry.url.includes('hotkeys') && !entry.url.includes('test')) {
-        // Handle file path correctly, remove file:// prefix
-        const filePath = entry.url.replace(/^file:\/\//, '');
-        const sourceMap = createCoverageMap(entry, filePath);
-        
-        // Add to global coverage object
-        global.__coverage__[filePath] = sourceMap;
-      }
-    }
-    
-    // Calculate total coverage for logging
-    let totalBytes = 0;
-    let usedBytes = 0;
-    for (const entry of jsCoverage) {
-      totalBytes += entry.text.length;
-      for (const range of entry.ranges) {
-        usedBytes += range.end - range.start;
-      }
-    }
-    const coverage = (usedBytes / totalBytes) * 100;
+    // Reloading the UMD build produces several coverage entries for the same
+    // URL. Remap their executed ranges through the source map onto src/.
+    const jsCoverage = page ? await page.coverage.stopJSCoverage() : [];
+    const sourceCoverage = await remapCoverageToSources(jsCoverage);
+    global.__coverage__ = sourceCoverage;
+
+    const libCoverage = require('istanbul-lib-coverage');
+    const summary = libCoverage.createCoverageMap(sourceCoverage).getCoverageSummary();
+    const coverage = Number(summary.lines.pct) || 0;
     console.log(`JS Coverage: ${coverage.toFixed(2)}%`);
 
     // Save coverage metrics to file for CI/Actions usage
@@ -2992,145 +3065,35 @@ describe('\n   Hotkeys.js Test Case\n', () => {
     console.log(`Coverage metrics saved to: ${path.join(coverageDir, 'js-coverage.txt')}`);
     
     await browser.close();
+    if (server) {
+      await new Promise((resolve) => server.close(resolve));
+    }
   });
 });
 
 jest.setTimeout(30000);
 
-function mergeCoverageEntries(entries) {
-  const byUrl = new Map();
-  entries.forEach((entry) => {
-    const current = byUrl.get(entry.url);
-    if (!current) {
-      byUrl.set(entry.url, { ...entry, ranges: entry.ranges.slice() });
-      return;
-    }
-    current.ranges = current.ranges.concat(entry.ranges);
-  });
-  return Array.from(byUrl.values()).map((entry) => ({
-    ...entry,
-    ranges: unionRanges(entry.ranges),
-  }));
-}
+async function remapCoverageToSources(entries) {
+  const umdEntries = entries.filter((entry) => entry.url.includes('hotkeys-js.umd.cjs'));
+  if (umdEntries.length === 0) return {};
 
-function unionRanges(ranges) {
-  const sorted = ranges.slice().sort((a, b) => a.start - b.start || a.end - b.end);
-  const merged = [];
-  sorted.forEach((range) => {
-    const last = merged[merged.length - 1];
-    if (!last || range.start > last.end) {
-      merged.push({ start: range.start, end: range.end });
-      return;
-    }
-    last.end = Math.max(last.end, range.end);
-  });
-  return merged;
-}
+  const v8toIstanbul = require('v8-to-istanbul');
+  const filePath = coverageFilePath(umdEntries[0].url);
+  const converter = v8toIstanbul(filePath, 0, { source: umdEntries[0].text });
+  await converter.load();
 
-// Helper function to convert Puppeteer coverage data to Istanbul format
-function createCoverageMap(entry, filePath) {
-  const fs = require('fs');
-  
-  // Read source file content to create detailed line mapping
-  let sourceText = '';
-  try {
-    sourceText = fs.readFileSync(filePath, 'utf8');
-  } catch (error) {
-    sourceText = entry.text; // Fallback to entry.text
-  }
-  
-  const lines = sourceText.split('\n');
-  const statements = {};
-  const functions = {};
-  const branches = {};
-  const statementMap = {};
-  const functionMap = {};
-  const branchMap = {};
-  
-  let statementId = 1;
-  
-  // Create statement mapping for each line of code
-  lines.forEach((line, lineIndex) => {
-    const lineNumber = lineIndex + 1;
-    const lineLength = line.length;
-    
-    if (line.trim().length > 0) { // Only process non-empty lines
-      const id = String(statementId++);
-      statementMap[id] = {
-        start: { line: lineNumber, column: 0 },
-        end: { line: lineNumber, column: lineLength }
-      };
-      
-      // Check if this line is covered
-      let covered = 0;
-      let lineStartOffset = lines.slice(0, lineIndex).reduce((acc, l) => acc + l.length + 1, 0);
-      let lineEndOffset = lineStartOffset + lineLength;
-      
-      for (const range of entry.ranges) {
-        if (range.start <= lineEndOffset && range.end >= lineStartOffset) {
-          covered = Math.max(covered, range.count || 1);
-        }
-      }
-      
-      statements[id] = covered;
-    }
+  umdEntries.forEach((entry) => {
+    const functions = (entry.rawScriptCoverage && entry.rawScriptCoverage.functions) || [];
+    // Later reloads leave unexecuted ranges at count 0. Applying those would
+    // erase coverage collected from earlier loads of the same file.
+    const executed = functions
+      .map((fn) => ({
+        ...fn,
+        ranges: fn.ranges.filter((range) => range.count > 0),
+      }))
+      .filter((fn) => fn.ranges.length > 0);
+    converter.applyCoverage(executed);
   });
-  
-  // If no statement mappings exist, create default ones
-  if (Object.keys(statements).length === 0) {
-    statementMap['1'] = {
-      start: { line: 1, column: 0 },
-      end: { line: 1, column: 100 }
-    };
-    statements['1'] = entry.ranges.length > 0 ? 1 : 0;
-  }
-  
-  // Add some function mappings (based on simple function detection)
-  lines.forEach((line, lineIndex) => {
-    if (line.includes('function') || line.includes('=>') || line.includes('class')) {
-      const lineNumber = lineIndex + 1;
-      const functionId = String(Object.keys(functionMap).length + 1);
-      
-      functionMap[functionId] = {
-        name: `function_${functionId}`,
-        decl: { 
-          start: { line: lineNumber, column: 0 },
-          end: { line: lineNumber, column: line.length }
-        },
-        loc: { 
-          start: { line: lineNumber, column: 0 },
-          end: { line: lineNumber, column: line.length }
-        },
-        line: lineNumber
-      };
-      
-      // Check if function is executed
-      let functionCovered = 0;
-      let lineStartOffset = lines.slice(0, lineIndex).reduce((acc, l) => acc + l.length + 1, 0);
-      let lineEndOffset = lineStartOffset + line.length;
-      
-      for (const range of entry.ranges) {
-        // Puppeteer ranges omit `count`. Treat a missing count as covered.
-        const count = range.count == null ? 1 : range.count;
-        if (range.start <= lineEndOffset && range.end >= lineStartOffset && count > 0) {
-          functionCovered = count;
-          break;
-        }
-      }
-      
-      functions[functionId] = functionCovered;
-    }
-  });
-  
-  return {
-    path: filePath,
-    statementMap,
-    fnMap: functionMap,
-    branchMap,
-    s: statements,
-    f: functions,
-    b: branches,
-    _coverageSchema: "1a1c01bbd47fc00a2c39e90264f33305004495a9",
-    hash: "coverage-" + Date.now()
-  };
+
+  return converter.toIstanbul();
 }

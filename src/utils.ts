@@ -20,12 +20,11 @@ function addEvent(
 }
 
 function removeEvent(
-  object: HTMLElement | Document | Window | null,
+  object: HTMLElement | Document | Window,
   event: string,
   method: EventListenerOrEventListenerObject,
   useCapture?: boolean
 ): void {
-  if (!object) return;
   if (object.removeEventListener) {
     object.removeEventListener(event, method, useCapture);
     // @ts-expect-error - removeEvent is only available on IE

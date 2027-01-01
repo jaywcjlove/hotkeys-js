@@ -98,6 +98,12 @@
     "src/**/*.{js,ts}": "eslint",
     "website/**/*.{js,jsx,ts,tsx}": "eslint"
   },
+  "jest": {
+    "coveragePathIgnorePatterns": [
+      "/node_modules/",
+      "/dist/"
+    ]
+  },
   "overrides": {
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

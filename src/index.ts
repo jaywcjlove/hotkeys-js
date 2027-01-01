@@ -84,7 +84,7 @@ const setScope: SetScope = (scope) => {
 };
 /** Get the current scope */
 const getScope: GetScope = () => {
-  return _scope || 'all';
+  return _scope;
 };
 /** Get the key codes of the currently pressed keys */
 const getPressedKeyCodes: GetPressedKeyCodes = () => {
