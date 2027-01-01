@@ -2,7 +2,7 @@
   typeof exports === "object" && typeof module !== "undefined" ? module.exports = factory() : typeof define === "function" && define.amd ? define(factory) : (global = typeof globalThis !== "undefined" ? globalThis : global || self, global.hotkeys = factory());
 })(this, (function() {
   "use strict";/*!
- * hotkeys-js v4.2.0
+ * hotkeys-js v4.2.1
  * A simple micro-library for defining and dispatching keyboard shortcuts. It has no dependencies.
  * 
  * @author kenny wong <wowohoo@qq.com>
@@ -604,9 +604,10 @@
     if (!handlers.some((item) => item.shortcut === shortcut)) {
       shortcut = shortcut.replace(/\s/g, "");
     }
+    const inScope = (item) => item.scope === scope || item.scope === "all";
     const binding = handlers.find(
-      (item) => item.scope === scope && isSameShortcut(item.shortcut, shortcut, item.splitKey)
-    ) || handlers.find((item) => item.scope === scope && item.shortcut === "*");
+      (item) => inScope(item) && isSameShortcut(item.shortcut, shortcut, item.splitKey)
+    ) || handlers.find((item) => inScope(item) && item.shortcut === "*");
     const keys = shortcut.split(binding ? binding.splitKey : "+");
     const keyName = keys[keys.length - 1];
     const keyCode = code(keyName);
@@ -617,7 +618,7 @@
       for (const k in _modifier) hotkeys2[k] = _mods[_modifier[k]];
       Object.keys(_handlers).forEach((key) => {
         const dataList = (_handlers[key] || []).filter(
-          (item) => item.scope === scope && (item.shortcut === "*" || isSameShortcut(item.shortcut, shortcut, item.splitKey))
+          (item) => inScope(item) && (item.shortcut === "*" || isSameShortcut(item.shortcut, shortcut, item.splitKey))
         );
         dataList.forEach((data) => {
           if (data && typeof data.method === "function") {
