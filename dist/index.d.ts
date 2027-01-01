@@ -174,13 +174,13 @@ declare interface HotkeysInterface extends HotkeysAPI {
     (key: string, method: KeyHandler): void;
     (key: string, scope: string, method: KeyHandler): void;
     (key: string, option: HotkeysOptions, method: KeyHandler): void;
-    shift?: boolean;
-    ctrl?: boolean;
-    alt?: boolean;
-    option?: boolean;
-    control?: boolean;
-    cmd?: boolean;
-    command?: boolean;
+    shift: boolean;
+    ctrl: boolean;
+    alt: boolean;
+    option: boolean;
+    control: boolean;
+    cmd: boolean;
+    command: boolean;
 }
 
 declare interface HotkeysOptions {

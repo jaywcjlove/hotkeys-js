@@ -422,7 +422,7 @@
     for (const k in _modifier) {
       if (Object.prototype.hasOwnProperty.call(_modifier, k)) {
         const eventKey = modifierMap[_modifier[k]];
-        hotkeys2[k] = event[eventKey];
+        hotkeys2[k] = Boolean(event[eventKey]);
       }
     }
     if (key in _mods) {
@@ -694,6 +694,7 @@
       removeElementListeners(element, usedCaptures);
     }
   }
+  resetPressedKeys();
   const _api = {
     getPressedKeyString,
     setScope,
