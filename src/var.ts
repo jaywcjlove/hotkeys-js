@@ -108,8 +108,8 @@ const _mods: Record<number, boolean> = {
 
 const _handlers: Record<string | number, HotkeysEvent[]> = {};
 
-// F1~F12 special key
-for (let k = 1; k < 20; k++) {
+// F1~F24 special key
+for (let k = 1; k <= 24; k++) {
   _keyMap[`f${k}`] = 111 + k;
 }
 
