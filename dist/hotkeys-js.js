@@ -1,5 +1,5 @@
 /*!
- * hotkeys-js v4.2.1
+ * hotkeys-js v4.2.2
  * A simple micro-library for defining and dispatching keyboard shortcuts. It has no dependencies.
  * 
  * @author kenny wong <wowohoo@qq.com>
@@ -61,6 +61,9 @@ function getLayoutIndependentKeyCode(event, keyMap, modifierMap2) {
   }
   if (event.key) {
     const eventKey = event.key.toLowerCase();
+    if (event.altKey && !event.ctrlKey && /^[[\]{}\\`]$/.test(eventKey) && /^Digit\d$/.test(event.code)) {
+      return event.code.charCodeAt(5);
+    }
     const isDigitKey = eventKey === "+" && key >= 48 && key <= 57;
     if (eventKey in keyMap && !isDigitKey) {
       return keyMap[eventKey];
