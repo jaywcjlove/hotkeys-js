@@ -1,14 +1,14 @@
 <svg width="121.3" height="20" viewBox="0 0 1213 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="coverage: 100.00%">
   <title>coverage: 100.00%</title>
-  <linearGradient id="EygxF" x2="0" y2="100%">
+  <linearGradient id="CCoSm" x2="0" y2="100%">
     <stop offset="0" stop-opacity=".1" stop-color="#EEE"/>
     <stop offset="1" stop-opacity=".1"/>
   </linearGradient>
-  <mask id="CZkXp"><rect width="1213" height="200" rx="30" fill="#FFF"/></mask>
-  <g mask="url(#CZkXp)">
+  <mask id="AHWns"><rect width="1213" height="200" rx="30" fill="#FFF"/></mask>
+  <g mask="url(#AHWns)">
     <rect width="603" height="200" fill="#555"/>
     <rect width="610" height="200" fill="#08C" x="603"/>
-    <rect width="1213" height="200" fill="url(#EygxF)"/>
+    <rect width="1213" height="200" fill="url(#CCoSm)"/>
   </g>
   <g aria-hidden="true" fill="#fff" text-anchor="start" font-family="Verdana,DejaVu Sans,sans-serif" font-size="110">
     <text x="60" y="148" textLength="503" fill="#000" opacity="0.25">coverage</text>
