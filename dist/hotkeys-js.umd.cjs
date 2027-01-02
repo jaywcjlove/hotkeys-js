@@ -65,6 +65,9 @@
     }
     if (event.key) {
       const eventKey = event.key.toLowerCase();
+      if (event.altKey && !event.ctrlKey && /^[[\]{}\\`]$/.test(eventKey) && /^Digit\d$/.test(event.code)) {
+        return event.code.charCodeAt(5);
+      }
       const isDigitKey = eventKey === "+" && key >= 48 && key <= 57;
       if (eventKey in keyMap && !isDigitKey) {
         return keyMap[eventKey];
