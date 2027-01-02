@@ -54,7 +54,7 @@ function compareArray(a1, a2) {
 function getLayoutIndependentKeyCode(event, keyMap, modifierMap2) {
   let key = event.keyCode || event.which || event.charCode;
   if (key && event.code && /^Numpad/.test(event.code)) {
-    if (event.code === "NumpadEnter" && "num_enter" in keyMap) {
+    if (event.code === "NumpadEnter" && key !== 229 && "num_enter" in keyMap) {
       return keyMap.num_enter;
     }
     return key;
@@ -66,6 +66,7 @@ function getLayoutIndependentKeyCode(event, keyMap, modifierMap2) {
     }
     const isDigitKey = eventKey === "+" && key >= 48 && key <= 57;
     if (eventKey in keyMap && !isDigitKey) {
+      if (key === 229 && eventKey.length > 1) return key;
       return keyMap[eventKey];
     }
     if (eventKey in modifierMap2) {
