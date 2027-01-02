@@ -94,7 +94,7 @@ function getLayoutIndependentKeyCode(
   // Numpad keys share `key` with the main row ('0', '.', '-', '/'), so keep their key code.
   if (key && event.code && /^Numpad/.test(event.code)) {
     // Numpad Enter reports keyCode 13 like the main Enter key; map it to `num_enter`.
-    if (event.code === 'NumpadEnter' && 'num_enter' in keyMap) {
+    if (event.code === 'NumpadEnter' && key !== 229 && 'num_enter' in keyMap) {
       return keyMap.num_enter;
     }
     return key;
@@ -110,6 +110,9 @@ function getLayoutIndependentKeyCode(
     // Czech and Swiss layouts type `+` on the `1` key, which stays `1`.
     const isDigitKey = eventKey === '+' && key >= 48 && key <= 57;
     if (eventKey in keyMap && !isDigitKey) {
+      // While an input method composes text, Enter, Escape and the arrows
+      // belong to it: the browser reports 229 but still names the key.
+      if (key === 229 && eventKey.length > 1) return key;
       return keyMap[eventKey];
     }
 

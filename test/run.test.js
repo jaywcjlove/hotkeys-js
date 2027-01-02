@@ -2351,6 +2351,48 @@ describe('\n   Hotkeys.js Test Case\n', () => {
     });
   });
 
+  test('named keys used by an input method do not trigger shortcuts', async () => {
+    const result = await page.evaluate(() => {
+      const calls = [];
+      const originalFilter = window.hotkeys.filter;
+      window.hotkeys.filter = () => true;
+      window.hotkeys.setScope('all');
+      window.hotkeys('enter,num_enter,esc,down', (event, handler) => calls.push(handler.key));
+
+      const input = document.createElement('input');
+      document.body.appendChild(input);
+      const press = (key, keyCode, isComposing, code = key) => {
+        input.dispatchEvent(new KeyboardEvent('keydown', {
+          key, code, keyCode, which: keyCode, isComposing, bubbles: true,
+        }));
+        input.dispatchEvent(new KeyboardEvent('keyup', {
+          key, code, keyCode, which: keyCode, bubbles: true,
+        }));
+        return calls.splice(0);
+      };
+
+      const composing = ['Enter', 'Escape', 'ArrowDown'].map((key) => press(key, 229, true));
+      composing.push(press('Enter', 229, true, 'NumpadEnter'));
+      // Safari ends the composition before the keydown event.
+      const safari = press('Enter', 229, false);
+      const pressed = window.hotkeys.getPressedKeyCodes();
+      const typed = [press('Enter', 13, false), press('Escape', 27, false), press('ArrowDown', 40, false)];
+      typed.push(press('Enter', 13, false, 'NumpadEnter'));
+
+      window.hotkeys.unbind('enter,num_enter,esc,down');
+      window.hotkeys.filter = originalFilter;
+      input.remove();
+      return { composing, safari, pressed, typed };
+    });
+
+    expect(result).toEqual({
+      composing: [[], [], [], []],
+      safari: [],
+      pressed: [],
+      typed: [['enter'], ['esc'], ['down'], ['num_enter']],
+    });
+  });
+
   test('filter ignores text fields inside an open shadow root', async () => {
     const result = await page.evaluate(() => {
       const calls = [];
