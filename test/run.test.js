@@ -849,6 +849,31 @@ describe('\n   Hotkeys.js Test Case\n', () => {
     expect(result).toEqual(['num_0', 'num_decimal', 'num_subtract', 'num_divide', '0', '.', '-', '/']);
   });
 
+  test('f1 through f24 match their own key, not the letter f', async () => {
+    const result = await page.evaluate(() => {
+      const names = Array.from({ length: 24 }, (_, i) => `f${i + 1}`);
+      const calls = [];
+      names.forEach((name) => window.hotkeys(name, () => calls.push(name)));
+
+      const press = (key, code, keyCode) => {
+        ['keydown', 'keyup'].forEach((type) => {
+          const event = new KeyboardEvent(type, { key, code, bubbles: true });
+          Object.defineProperty(event, 'keyCode', { value: keyCode });
+          document.body.dispatchEvent(event);
+        });
+      };
+      names.forEach((name, i) => press(name.toUpperCase(), name.toUpperCase(), 112 + i));
+      const functionKeys = calls.splice(0);
+      press('f', 'KeyF', 70);
+
+      names.forEach((name) => window.hotkeys.unbind(name));
+      return { names, functionKeys, letter: calls };
+    });
+
+    expect(result.functionKeys).toEqual(result.names);
+    expect(result.letter).toEqual([]);
+  });
+
   test('numpad enter matches num_enter, the main enter key matches enter', async () => {
     const result = await page.evaluate(() => {
       const calls = [];
